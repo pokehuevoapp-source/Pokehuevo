@@ -1,0 +1,6 @@
+{
+  // Cloudflare publica la carpeta sitio/ con cada cambio en main.
+  "name": "descargar",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./sitio" }
+}

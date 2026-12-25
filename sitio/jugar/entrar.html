@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Entrar en Pokéhuevo</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="icon-192.png">
+<style>body{margin:0;min-height:100svh;display:grid;place-content:center;gap:16px;padding:24px;background:#5b4a8c;color:#fff;font:700 18px/1.45 system-ui,sans-serif;text-align:center;justify-items:center}img{width:120px;border-radius:28px}h1{margin:0;font-size:30px}p{margin:0;max-width:32ch}
+button,a{font:inherit;min-height:54px;padding:13px 26px;border:3px solid #2b2440;border-radius:12px;background:#c9431d;color:#fff;text-decoration:none;box-shadow:0 4px 0 #2b2440}[hidden]{display:none}</style></head><body>
+<img src="icon-192.png" alt=""><h1>Entrar en Pokéhuevo</h1><p id="m" role="status">Usa tu cuenta de Google y vuelve a la app.</p><button id="g">Entrar con Google</button><a id="v" hidden>Volver a la app</a>
+<script type="module">
+import { FIREBASE } from './config.js';
+const V = 'https://www.gstatic.com/firebasejs/13.5.1/', $ = i => document.getElementById(i), state = location.hash.slice(1);
+const fail = t => { $('m').textContent = t; };
+if (!/^[0-9a-f]{32}$/.test(state) || !FIREBASE) { $('g').hidden = true; fail('Abre esta página desde la app, en Menú, Cuenta.'); }
+else {
+  const [app, A] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js')]), auth = A.getAuth(app.initializeApp(FIREBASE)); auth.languageCode = 'es';
+  $('g').onclick = async () => {
+    try {
+      const token = A.GoogleAuthProvider.credentialFromResult(await A.signInWithPopup(auth, new A.GoogleAuthProvider())).idToken;
+      // Naming the package means that no other app can receive the token.
+      $('v').href = `intent://entrar?${new URLSearchParams({ state, token })}#Intent;scheme=pokehuevo;package=com.pokehuevo;end`;
+      await A.signOut(auth); $('g').hidden = true; $('v').hidden = false; fail('¡Listo! Ya puedes volver.');
+    } catch (e) { fail(/popup-closed|cancelled/.test(e.code) ? 'Has cerrado la ventana de Google.' : /popup-blocked/.test(e.code) ? 'El navegador ha bloqueado la ventana. Permítela y prueba otra vez.' : 'No se ha podido entrar. Inténtalo otra vez.'); }
+  };
+}
+</script></body></html>

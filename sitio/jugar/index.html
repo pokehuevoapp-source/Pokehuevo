@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Pokéhuevo</title>
+<meta name="claude:search" content="Juego de mascota virtual para móvil, tipo Tamagotchi. Eliges un bioma, recibes un huevo sorpresa de ese tipo, lo incubas y cuidas a la criatura con comida, juego, baño y sueño hasta que evoluciona. Escenas de píxeles a pantalla completa.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#23304d"><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+
+<style>*{font-variant-ligatures:none}
+@font-face{font-family:'Pixelify Sans';font-weight:400 700;src:url(fonts/pixelify.woff2)}@font-face{font-family:Nunito;font-weight:200 1000;src:url(fonts/nunito.woff2)}
+:root{color-scheme:dark;--bg:#23304d;--panel:#fff8e6;--ink:#2b2440;--dim:#625a78;--go:#e4572e;--line:#2b2440;--px:'Pixelify Sans',monospace}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:700 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2{font:700 30px/1.05 var(--px);margin:0}p{margin:0}
+button,input,a.btn{font:inherit;min-height:48px;border:3px solid var(--line);border-radius:12px;padding:8px 14px;color:var(--ink);background:var(--panel)}
+button,a.btn{cursor:pointer;box-shadow:0 4px 0 var(--line);text-align:center;text-decoration:none;display:block}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}button:disabled{opacity:.55}
+.go{background:var(--go);color:#fff}.link{background:none;border:0;box-shadow:none;color:inherit;text-decoration:underline}
+input{width:100%;font-size:16px;background:#fff}:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+[hidden]{display:none!important}
+.view{position:fixed;inset:0;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
+.col{max-width:420px;margin:0 auto;display:grid;gap:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#start{background:#5b4a8c}#start .col{min-height:100%;align-content:center}#start canvas{width:176px;height:176px;margin:auto;image-rendering:pixelated}
+#start h1{font-size:46px;text-align:center}#start p{text-align:center}
+#login .col{background:var(--panel);color:var(--ink);border:3px solid var(--line);border-radius:18px;padding:18px;margin-top:4vh}#login small{color:var(--dim)}
+#biomes{background:#23304d}#biomes .col{max-width:900px}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+#grid button{padding:0;overflow:hidden;text-align:left}#grid canvas{display:block;width:100%;height:92px;image-rendering:pixelated}
+#grid span{display:block;padding:7px 10px;line-height:1.2}#grid small{display:block;color:var(--dim)}
+#play{position:fixed;inset:0}#scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+#top{position:absolute;inset:calc(10px + env(safe-area-inset-top)) 12px auto;display:grid;gap:8px;max-width:560px;margin:auto;pointer-events:none}
+#card{background:var(--panel);color:var(--ink);border:3px solid var(--line);border-radius:14px;padding:9px 12px}
+#card header{display:flex;justify-content:space-between;align-items:center;gap:8px}#card h2{font-size:24px}
+#card header button{min-height:44px;padding:4px 12px;pointer-events:auto}
+#bars{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;margin-top:6px;font-size:14px}
+.bar i{display:block;height:9px;border:2px solid var(--line);border-radius:5px;background:#e3d9c0;overflow:hidden}.bar b{display:block;height:100%}
+.bar.wide{grid-column:1/-1}
+#msg{justify-self:center;background:var(--ink);border-radius:10px;padding:6px 14px}
+#acts{position:absolute;inset:auto 12px calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:9px;max-width:560px;margin:auto}
+#acts button{padding:7px 2px;font-size:14px}#acts canvas{display:block;width:30px;height:30px;margin:0 auto 2px;image-rendering:pixelated}
+#acts .all{grid-column:1/-1}
+#menu .col{background:var(--panel);color:var(--ink);border:3px solid var(--line);border-radius:18px;padding:16px}#menu{background:#1a1430d9}
+#box{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px}#box button{padding:6px;font-size:13px}#box canvas{width:64px;height:64px;image-rendering:pixelated;display:block;margin:auto}
+#games{background:#a85670}#glist{display:grid;gap:12px}#glist button{text-align:left;padding:12px 14px}#glist b{font:700 22px var(--px);display:block}#glist small{color:var(--dim);font-size:14px;display:block}
+#arcade{position:fixed;inset:0;background:#5b4a8c}#gcv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+#arcade header{position:absolute;inset:calc(12px + env(safe-area-inset-top)) 12px auto;display:flex;justify-content:space-between;align-items:center}#glab{background:var(--ink);border-radius:10px;padding:8px 14px;font:700 20px var(--px)}
+#cards{position:absolute;inset:calc(80px + env(safe-area-inset-top)) 14px 24px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(0,1fr);gap:10px;max-width:480px;margin:auto}#cards button{padding:0;display:grid;place-items:center;background:#e4572e}#cards canvas{width:min(100%,96px);image-rendering:pixelated;visibility:hidden}#cards .up{background:var(--panel)}#cards .up canvas{visibility:visible}
+#gend{position:absolute;inset:auto 18px;top:28%;max-width:400px;margin:auto;background:var(--panel);color:var(--ink);border:3px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:12px;text-align:center}
+#star{width:22px;height:22px;image-rendering:pixelated;vertical-align:-2px}#offer{background:#1a1430d9}#offer .col{background:var(--panel);color:var(--ink);border:3px solid var(--line);border-radius:18px;padding:18px;margin-top:16vh}
+#fav{background:#2f6b5c}#fav .col{max-width:900px}#flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:9px}#flist button{padding:6px 4px;font-size:14px;overflow:hidden}#flist canvas{display:block;width:68px;height:68px;margin:auto;image-rendering:pixelated}#grid .near{outline:4px solid #ffd23f}
+#online{background:#23304d}#online .face,.visit{image-rendering:pixelated}#online .card{background:var(--panel);color:var(--ink);border:3px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}#online .row{display:flex;flex-wrap:wrap;gap:8px;width:100%}#online .row button{flex:1 1 118px;padding:8px 6px}#online .code{font:700 40px var(--px);letter-spacing:3px;text-align:center;user-select:all}
+.visit{width:100%;border:3px solid var(--line);border-radius:16px}.pets{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pets button{padding:8px}.pets .face{margin:auto;display:block}.pets small{display:block;color:var(--dim);font-size:13px}.hp{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:15px}.hp i{display:block;height:12px;border:2px solid var(--line);border-radius:6px;background:#e3d9c0;overflow:hidden}.hp i b{display:block;height:100%;background:#4f9a4a;transition:width .4s}
+#cards.four{grid-template-columns:1fr 1fr}#cards.four button{background:#8f7fc4}#cards.four canvas{visibility:visible;width:min(100%,130px)}#cards.four .lit{background:#ffd23f}
+#menu details{font-weight:500;font-size:14px}#names{color:var(--dim)}
+</style></head><body>
+<section id="start" class="view"><div class="col"><canvas id="egg0" width="44" height="44"></canvas><h1>Pokéhuevo</h1><p>¿Qué móvil tienes?</p>
+<button class="go" data-dev="android">Android</button><button class="go" data-dev="ios">iPhone</button></div></section>
+
+<section id="login" class="view" hidden><form class="col" id="form"><h1>Tu cuenta</h1><p>Guarda tu partida y recupérala si cambias de móvil.</p>
+<button type="button" class="go" id="google">Entrar con Google</button>
+<label>Correo<input id="mail" type="email" autocomplete="email"></label><label>Contraseña<input id="pass" type="password" autocomplete="current-password"></label>
+<button id="in">Entrar</button><button type="button" id="up">Crear cuenta</button><button type="button" class="link" id="lost">He olvidado la contraseña</button>
+<p id="lmsg" role="status"></p><button type="button" class="link" id="guest">Jugar sin cuenta</button><small>Sin cuenta, la partida se queda solo en este móvil. Con cuenta guardamos tu correo y tu partida, y puedes borrarlos desde el menú.</small></form></section>
+
+<section id="biomes" class="view" hidden><div class="col"><h1>Elige un bioma</h1><p id="bhint">El huevo será de su tipo. Lo que hay dentro es sorpresa.</p><div id="grid"></div><button id="back" hidden>Volver</button></div></section>
+
+<main id="play" hidden><canvas id="scene"></canvas>
+<div id="top"><div id="card"><header><h2><span id="name"></span> <canvas id="star" width="9" height="9" role="img" aria-label="Shiny" hidden></canvas></h2><button id="open">Menú</button></header><div id="bars"></div></div><p id="msg" role="status" hidden></p></div>
+<div id="acts"></div></main>
+
+<section id="games" class="view" hidden><div class="col"><h1>Minijuegos</h1><p>Cuanto mejor lo hagas, más se anima tu Pokémon.</p><div id="glist"></div><button id="gback">Volver</button></div></section>
+<section id="arcade" hidden><canvas id="gcv"></canvas><div id="cards"></div><header><b id="glab" role="status"></b><button id="gquit">Salir</button></header>
+<div id="gend" hidden><h1 id="gres"></h1><p id="gtxt"></p><button class="go" id="gagain">Otra vez</button><button id="gdone">Volver</button></div></section>
+
+<section id="offer" class="view" hidden><div class="col"><h1>¡Nuevo huevo!</h1><p id="otext"></p><button class="go" id="ofav">Elegir un favorito</button><button id="oany">Que sea sorpresa</button><button class="link" id="onot">Ahora no</button></div></section>
+<section id="fav" class="view" hidden><div class="col"><h1>¿Cuál te gustaría?</h1><p>No es seguro que salga, pero tendrás muchas más posibilidades.</p><input id="fq" type="search" placeholder="Buscar" aria-label="Buscar Pokémon" autocomplete="off"><p id="fnone" hidden>No hay ninguno con ese nombre. Busca su primera etapa.</p><div id="flist"></div><button id="fback">Volver</button></div></section>
+
+<section id="online" class="view" hidden><div class="col" id="obox"></div></section>
+
+<section id="menu" class="view" hidden><div class="col"><h1>Menú</h1><p id="who"></p>
+<div id="devbox"></div><button id="more" class="go">Adoptar otro huevo</button><p id="morehint" style="font-weight:500">Podrás adoptar otro cuando el que crías llegue a su etapa final.</p>
+<button id="goonline" class="go" hidden>Online: amigos y combates</button><p id="soon" style="font-weight:500">En camino: amigos, visitas, intercambios y combates online.</p><button id="smusic">Música: sí</button><button id="svoice">Voces y efectos: sí</button>
+<h2>Tus Pokémon</h2><p style="font-weight:500">Los que no estás cuidando descansan y no pierden nada.</p><div id="box"></div>
+<button id="account">Cuenta</button><button id="del" class="link" hidden>Borrar mi cuenta</button><p id="delhint" role="status" hidden></p><button id="swap">Cambiar de móvil (Android o iPhone)</button>
+<details><summary>Créditos</summary><p>Juego de fans sin ánimo de lucro, sin relación con Nintendo, Creatures, GAME FREAK ni The Pokémon Company, dueños de Pokémon. Sprites de PMD SpriteCollab (sprites.pmdcollab.org), licencia CC BY-NC 4.0, recortados y reagrupados. Datos de PokéAPI. Autores:</p><p id="names"></p></details>
+<button id="close">Cerrar</button></div></section>
+<script type="module" src="game.js"></script></body></html>
