@@ -1,0 +1,5 @@
+[
+ {"tipo": "grande", "bioma": "water", "ids": [349], "voz": "Así empezó el año.", "texto": "Así empezó 2026", "pausa": 0.5},
+ {"tipo": "evoluciona", "bioma": "water", "ids": [349, 350], "voz": "Y así lo termina.", "texto": "Y así lo termina", "pausa": 1.8},
+ {"tipo": "grande", "bioma": "water", "ids": [350], "voz": "¿Qué Pokémon ha sido tu año?", "texto": "¿Qué Pokémon ha sido tu 2026?", "pausa": 1.0}
+]

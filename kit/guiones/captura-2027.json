@@ -1,0 +1,4 @@
+[
+ {"tipo": "ruleta", "bioma": "ghost", "ids": [25,94,143,6,448,130,133,149,1,282,4,39,7,471,92,350,700,887,129,197], "voz": "Haz una captura. Ese será tu compañero este año.", "texto": "Haz captura: tu Pokémon de 2027", "pausa": 2.6},
+ {"tipo": "ruleta", "bioma": "ghost", "ids": [94,25,6,143,130,448,149,133,282,1,39,4,471,7,350,92,887,700,197,129], "voz": "Y ahora, dime cuál te ha salido.", "texto": "¿Cuál te ha salido?", "pausa": 2.2}
+]

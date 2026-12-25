@@ -7,7 +7,7 @@
 Un guion es una lista de escenas. Todas llevan `voz` (lo que se dice), `texto` (rótulo) y `pausa` (segundos de silencio después). Además, una de estas dos cosas:
 
 - `clip` y `desde`: `biomas huevo nace evo shiny bayas rocas parejas` (juego real) o `fuera pide isla pelota` (recreación en Android). Rótulo `y`: biomas 500, bayas y rocas 118, parejas 545, huevo/nace/evo/shiny 250, fuera 408, pide/isla/pelota 322.
-- `tipo`, `bioma` e `ids` (números de Pokédex): `grande` 1, `silueta` 1, `revela` 1, `evoluciona` 2, `grupo` 1 a 8, `shiny` 1 a 4, `desfile` 4 a 8. El bioma es el tipo en inglés: `fire`, `water`, `dragon`...
+- `tipo`, `bioma` e `ids` (números de Pokédex): `grande` 1, `silueta` 1, `revela` 1, `evoluciona` 2, `grupo` 1 a 8, `shiny` 1 a 4, `desfile` 4 a 8. `ruleta` 6 a 30 (cambia sin parar, para juegos de «haz captura»). El bioma es el tipo en inglés: `fire`, `water`, `dragon`...
 
 ## Reglas
 - 8 a 18 segundos, gancho en la primera frase y pregunta al final. Cada vídeo, un tema distinto de los de `videos/`.
@@ -30,6 +30,8 @@ Un guion es una lista de escenas. Todas llevan `voz` (lo que se dice), `texto` (
 - Cinco etiquetas como máximo: `#pokemon #pokemonespañol #pokemonfangame`, más una de nicho (`#tamagotchi` o `#mascotavirtual`) y una del tema. Nada de `#fyp`, `#juegosandroid` ni etiquetas que no describan el vídeo.
 - Formatos que repetir, porque dan motivo para volver: serie «Adivina el Pokémon» (un episodio por semana, numerado: `adivina-2`, `adivina-3`…), «antes y después» (como `magikarp`) y elegir entre varios (como `eevee`).
 - Datos en Metricool (`getAnalyticsDataByMetrics`): TKPO05 texto, TKPO07 visualizaciones, TKPO09 comentarios, TKPO13 % que lo ve entero, TKPO15 tiempo medio, TKPO16 % de Para ti, TKPO21 % de búsqueda. Comparar sobre todo TKPO13 y TKPO07.
+- Tendencias en juegos (24-12-2026): enseñar el mejor momento en el primer segundo y volver al principio; cuenta atrás con una frase por puesto y el número 1 al final; guardar el nombre del juego para el final. Antes de escribir guiones, buscar en la web qué formatos funcionan esa semana y usar uno si encaja con el juego. No usar canciones ajenas ni imitar vídeos concretos.
+- La cuenta es personal: Metricool solo da visualizaciones, «me gusta», comentarios y compartidos. TKPO13, 15, 16 y 21 vienen vacíos hasta que pase a cuenta de empresa; mientras, comparar TKPO07 y TKPO10 a los 3 días de publicar.
 - De 3 a 5 vídeos por semana. No pedir «me gusta» ni prometer premios.
 - Antes de escribir guiones nuevos, mirar en Metricool qué vídeos tienen más visualizaciones y hacer más de ese tipo. Con menos de 5 vídeos publicados, no sacar conclusiones.
 

@@ -22,6 +22,8 @@ const K={
  evoluciona(t,F,[a,b]){const T=.7,k=Math.min(zoom(a),zoom(b));if(t<T)put(a,60,172,k,F,{up:fly(a,t)});else if(t<T+.7)put(Math.floor((t-T)*14)%2?a:b,60,172,k,F,{ink:'#fff'});else{put(b,60,172,k,F,{up:fly(b,t)});spark(60,130,(t-T-.7)/.6,12)}},
  grupo(t,F,ids){const n=ids.length,cols=n<=3?n:Math.ceil(n/2),w=W/cols;ids.forEach((id,k)=>{const cx=w*(k%cols+.5),by=n<=3?168:k<cols?126:176,p=pop((t-k*.18)/.3);if(p>0){put(id,cx,by,1,F+k*9,{up:(1-p)*-24+fly(id,t,k)});spark(cx,by-12,(t-k*.18)/.45,6)}})},
  shiny(t,F,ids){ids.forEach((id,k)=>{const y=ids.length<3?120+k*50:98+k*29,up=fly(id,t,k);put(id,34,y,1,F+k*7,{up});if(t>.25+k*.22){put(id,86,y,1,F+k*7,{shiny:1,up});spark(86,y-13,(t-.25-k*.22)/.5,6)}})},
+ // changes 6 times a second on a still background: fast enough for a screenshot game, not a flash
+ ruleta(t,F,ids){const id=ids[Math.floor(t*6)%ids.length];put(id,60,172,Math.min(2,zoom(id)),0)},
  desfile(t,F,ids){ids.forEach((id,k)=>put(id,(t*24+k*30)%Math.max(180,ids.length*30)-30,170+(k%2)*10,1,F+k*7,{anim:'walk',up:M[id].fly?14:0}))}};
 window.load=async s=>{if(!K[s.tipo])throw Error('tipo desconocido: '+s.tipo);for(const id of s.ids)if(!M[id])throw Error('no está en el juego: '+id);if(!L.BIOMES.some(b=>b.type===s.bioma))throw Error('bioma desconocido: '+s.bioma);
  await Promise.all(s.ids.flatMap(i=>[M[i],S.look(M[i],true)]).map(m=>{const i=S.sheet(m.f);return i.complete&&i.naturalWidth||new Promise((r,no)=>{i.addEventListener('load',r);i.addEventListener('error',no)})}))};
