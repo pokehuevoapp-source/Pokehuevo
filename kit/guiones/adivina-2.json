@@ -1,0 +1,8 @@
+[
+ {"tipo": "silueta", "bioma": "normal", "ids": [143], "voz": "¿Qué Pokémon es este? El primero es fácil.", "texto": "¿Quién es? 1 de 3", "pausa": 0.9},
+ {"tipo": "revela", "bioma": "normal", "ids": [143], "voz": "¡Claro que sí!", "texto": "¡Snorlax!", "pausa": 0.3},
+ {"tipo": "silueta", "bioma": "steel", "ids": [448], "voz": "El segundo, un poco menos.", "texto": "¿Y este? 2 de 3", "pausa": 1.2},
+ {"tipo": "revela", "bioma": "steel", "ids": [448], "voz": "¿Lo has visto?", "texto": "¡Lucario!", "pausa": 0.3},
+ {"tipo": "silueta", "bioma": "fairy", "ids": [282], "voz": "Y el último, solo para expertos.", "texto": "Solo expertos. 3 de 3", "pausa": 1.3},
+ {"tipo": "revela", "bioma": "fairy", "ids": [282], "voz": "¿Cuántos has acertado?", "texto": "¡Gardevoir! ¿Cuántos llevas?", "pausa": 1.0}
+]

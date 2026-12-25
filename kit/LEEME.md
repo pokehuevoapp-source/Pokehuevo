@@ -28,6 +28,8 @@ Un guion es una lista de escenas. Todas llevan `voz` (lo que se dice), `texto` (
 - Lo que más cuenta es que lo vean entero: gancho en el primer segundo, 8 a 15 s, escena final de 1 s de pausa como mucho y, si se puede, un final que enlace con el principio.
 - Primera línea del texto: lo que alguien escribiría en el buscador («evoluciones de Eevee», «Pokémon shiny»). La misma idea en el rótulo del principio.
 - Cinco etiquetas como máximo: `#pokemon #pokemonespañol #pokemonfangame`, más una de nicho (`#tamagotchi` o `#mascotavirtual`) y una del tema. Nada de `#fyp`, `#juegosandroid` ni etiquetas que no describan el vídeo.
+- Formatos que repetir, porque dan motivo para volver: serie «Adivina el Pokémon» (un episodio por semana, numerado: `adivina-2`, `adivina-3`…), «antes y después» (como `magikarp`) y elegir entre varios (como `eevee`).
+- Datos en Metricool (`getAnalyticsDataByMetrics`): TKPO05 texto, TKPO07 visualizaciones, TKPO09 comentarios, TKPO13 % que lo ve entero, TKPO15 tiempo medio, TKPO16 % de Para ti, TKPO21 % de búsqueda. Comparar sobre todo TKPO13 y TKPO07.
 - De 3 a 5 vídeos por semana. No pedir «me gusta» ni prometer premios.
 - Antes de escribir guiones nuevos, mirar en Metricool qué vídeos tienen más visualizaciones y hacer más de ese tipo. Con menos de 5 vídeos publicados, no sacar conclusiones.
 

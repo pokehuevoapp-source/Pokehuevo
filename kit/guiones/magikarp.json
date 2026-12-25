@@ -1,0 +1,6 @@
+[
+ {"tipo": "grande", "bioma": "water", "ids": [129], "voz": "Todos se ríen de este Pokémon.", "texto": "Todos se ríen de este Pokémon", "pausa": 0.4},
+ {"tipo": "evoluciona", "bioma": "water", "ids": [129, 130], "voz": "Pero si lo cuidas un día entero, pasa esto.", "texto": "Pero si lo cuidas 24 h…", "pausa": 0.9},
+ {"tipo": "shiny", "bioma": "water", "ids": [130], "voz": "Y con mucha suerte, te sale de otro color.", "texto": "Con suerte, sale shiny", "pausa": 0.5},
+ {"tipo": "grande", "bioma": "water", "ids": [130], "voz": "¿Te seguirías riendo de él?", "texto": "¿Te seguirías riendo?", "pausa": 1.0}
+]
