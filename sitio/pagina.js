@@ -105,4 +105,9 @@ $('ta').onclick = () => tab(false); $('ti').onclick = () => tab(true); $('tabs')
 if (ios) { $('b1').classList.remove('go'); $('b2').classList.add('go'); $('b1').before($('b2')); }
 if (/^https?:$/.test(location.protocol) && window.qrcode && !/claude/.test(location.hostname)) { const q = qrcode(0, 'M'); q.addData(location.origin + location.pathname); q.make(); $('qrs').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } else $('qr').hidden = true;
 
+// Android asks several questions during the install: show what to tap before the file arrives.
+const aviso = $('aviso');
+if (aviso.showModal) for (const e of document.querySelectorAll('[data-apk]')) e.addEventListener('click', ev => { ev.preventDefault(); aviso.showModal(); aviso.scrollTop = 0; });
+$('bajar').onclick = () => setTimeout(() => aviso.close(), 400); $('nobajar').onclick = () => aviso.close();
+
 choose(b); requestAnimationFrame(frame);

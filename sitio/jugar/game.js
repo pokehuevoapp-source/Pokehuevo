@@ -219,7 +219,13 @@ function menu() {
   const note = t => { const e = document.createElement('p'); e.textContent = t; d.append(e); };
   if (save.device === 'android') {
     if (native) {
-      if (!native.canOverlay()) btn('Dar permiso para salir a la pantalla', () => native.askOverlay());
+      if (!native.canOverlay()) {
+        btn('Dar permiso para salir a la pantalla', () => native.askOverlay());
+        if (native.openAppInfo) {
+          note('¿Sale en gris o dice «Ajuste restringido»? Abre los ajustes de la app, toca los tres puntos ⋮ de arriba y «Permitir ajustes restringidos». Luego vuelve y dale el permiso.');
+          btn('Abrir los ajustes de la app', () => native.openAppInfo());
+        }
+      }
       else if (native.isWalking()) btn('Guardar al Pokémon', () => { native.stopPet(); menu(); });
       else btn('Sacar a pasear por la pantalla', () => { if (!p?.born || p.asleep) { show('play'); return say(p?.asleep ? 'Está durmiendo' : 'Primero tiene que nacer'); } startOverlay(); menu(); });
     } else if (APK_URL) { const e = document.createElement('a'); e.className = 'btn go'; e.href = APK_URL; e.textContent = 'Descargar la app de Android'; d.append(e); }
@@ -304,7 +310,7 @@ async function onUser(u) {
 /* ---------- loop ---------- */
 function step() { pullEvents(); cloud.finishGoogle().catch(e => { if ($('login').hidden) say(cloud.explain(e)); else $('lmsg').textContent = cloud.explain(e); }); const p = pet(); if (!p) return; if (L.advance(p, Date.now())) hatched(p); hud(); const n = L.need(p); if (n && $('msg').hidden) say(n); }
 setInterval(() => { if (!document.hidden) step(); }, 1000);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (pet()) { const due = !!timer; persist(); upload(due); } } else step(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (pet()) { const due = !!timer; persist(); upload(due); } } else { step(); if (native && !$('menu').hidden) menu(); } });
 sound(); snd.listen(true); route(); step(); requestAnimationFrame(frame);
 const pending = () => { try { return !!localStorage.getItem('pokehuevo-login'); } catch { return false; } };
 if (save.uid || (native && pending())) connect().catch(() => {});
