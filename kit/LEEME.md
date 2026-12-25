@@ -10,6 +10,7 @@ Un guion es una lista de escenas. Todas llevan `voz` (lo que se dice), `texto` (
 - `tipo`, `bioma` e `ids` (números de Pokédex): `grande` 1, `silueta` 1, `revela` 1, `evoluciona` 2, `grupo` 1 a 8, `shiny` 1 a 4, `desfile` 4 a 8. `ruleta` 6 a 30 (cambia sin parar, para juegos de «haz captura»). El bioma es el tipo en inglés: `fire`, `water`, `dragon`...
 
 ## Reglas
+- Desde el 25-12-2026, vídeos nuevos SIN Pokémon dibujados ni animados por el kit: no usar los `tipo` con `ids` ni los `clip` donde salen. Fondos, objetos, huevo y rótulos en pixel art, o montar grabaciones de pantalla del usuario. Los ya programados no se tocan. Si no hay material, no publicar y pedir una grabación.
 - 8 a 18 segundos, gancho en la primera frase y pregunta al final. Cada vídeo, un tema distinto de los de `videos/`.
 - Solo cosas ciertas del juego: comprobarlas en `sitio/jugar/data.json` y `logic.js`. Solo hay líneas de 2 o 3 etapas; los únicos legendarios son los de Cosmog, Kubfu y Código Cero, y Meltan como singular. Shiny: 1 de cada 50. Evoluciones: 24 h y 48 h. No se muere nunca.
 - Amigos, intercambios y combates online aún NO existen para los jugadores: solo «en camino».
