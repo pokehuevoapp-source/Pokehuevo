@@ -1,0 +1,6 @@
+[
+ {"tipo": "grande", "bioma": "dragon", "ids": [147], "voz": "Parece poca cosa, ¿verdad?", "texto": "Parece poca cosa, ¿verdad?", "pausa": 0.5},
+ {"tipo": "evoluciona", "bioma": "dragon", "ids": [147, 148], "voz": "Cuídalo un día, y crece.", "texto": "Cuídalo 24 h y crece", "pausa": 1.0},
+ {"tipo": "evoluciona", "bioma": "dragon", "ids": [148, 149], "voz": "Y dos días después, esto.", "texto": "48 h después…", "pausa": 1.2},
+ {"tipo": "grupo", "bioma": "dragon", "ids": [147, 371, 443, 633, 704, 885], "voz": "¿Con qué dragón empezarías tú?", "texto": "¿Con qué dragón empezarías?", "pausa": 1.9}
+]
