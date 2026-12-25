@@ -19,9 +19,17 @@ Un guion es una lista de escenas. Todas llevan `voz` (lo que se dice), `texto` (
 ## Publicar (Metricool)
 - blogId `9237910`, red `tiktok`, zona `Atlantic/Canary`, `autoPublish` true, `isAigc` true, privacidad `PUBLIC_TO_EVERYONE`.
 - Vídeo: `https://raw.githubusercontent.com/pokehuevoapp-source/Pokehuevo/main/videos/X.mp4`, después de subirlo a `main`.
-- Texto: una o dos frases que acaben en pregunta, línea en blanco, `Juego de fans. Sprites: PMD SpriteCollab (CC BY-NC 4.0)` y cinco etiquetas.
+- Texto: una o dos frases que acaben en pregunta, línea en blanco, `Juego de fans gratis. Sprites: PMD SpriteCollab (CC BY-NC 4.0)` y cinco etiquetas (ver Marketing).
 - Máximo un vídeo al día. Buenas horas: 12:00 y 18:00.
 - Nunca: borrar publicaciones, cambiar ajustes de la cuenta, enviar mensajes, comentar ni seguir cuentas.
+
+## Marketing (investigado el 25-12-2026)
+- Quien ve el vídeo no conoce el juego: la primera escena dice o enseña qué es (criar un Pokémon en el móvil).
+- Lo que más cuenta es que lo vean entero: gancho en el primer segundo, 8 a 15 s, escena final de 1 s de pausa como mucho y, si se puede, un final que enlace con el principio.
+- Primera línea del texto: lo que alguien escribiría en el buscador («evoluciones de Eevee», «Pokémon shiny»). La misma idea en el rótulo del principio.
+- Cinco etiquetas como máximo: `#pokemon #pokemonespañol #pokemonfangame`, más una de nicho (`#tamagotchi` o `#mascotavirtual`) y una del tema. Nada de `#fyp`, `#juegosandroid` ni etiquetas que no describan el vídeo.
+- De 3 a 5 vídeos por semana. No pedir «me gusta» ni prometer premios.
+- Antes de escribir guiones nuevos, mirar en Metricool qué vídeos tienen más visualizaciones y hacer más de ese tipo. Con menos de 5 vídeos publicados, no sacar conclusiones.
 
 ## Web
 Cloudflare publica `sitio/` con cada cambio en `main` si el proyecto `descargar` está conectado a este repositorio.
