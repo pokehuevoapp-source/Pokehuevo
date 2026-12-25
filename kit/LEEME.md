@@ -32,6 +32,7 @@ Un guion es una lista de escenas. Todas llevan `voz` (lo que se dice), `texto` (
 - Datos en Metricool (`getAnalyticsDataByMetrics`): TKPO05 texto, TKPO07 visualizaciones, TKPO09 comentarios, TKPO13 % que lo ve entero, TKPO15 tiempo medio, TKPO16 % de Para ti, TKPO21 % de búsqueda. Comparar sobre todo TKPO13 y TKPO07.
 - Tendencias en juegos (24-12-2026): enseñar el mejor momento en el primer segundo y volver al principio; cuenta atrás con una frase por puesto y el número 1 al final; guardar el nombre del juego para el final. Antes de escribir guiones, buscar en la web qué formatos funcionan esa semana y usar uno si encaja con el juego. No usar canciones ajenas ni imitar vídeos concretos.
 - La cuenta es personal: Metricool solo da visualizaciones, «me gusta», comentarios y compartidos. TKPO13, 15, 16 y 21 vienen vacíos hasta que pase a cuenta de empresa; mientras, comparar TKPO07 y TKPO10 a los 3 días de publicar.
+- Interacciones (25-12-2026): una sola petición por vídeo, que se conteste con una palabra o un número; pedir comentarios, nunca «me gusta»; 4 etiquetas como máximo. Prueba en marcha: los vídeos del 26, 28 y 29 de diciembre llevan este texto; comparar sus comentarios con los demás a los 3 días.
 - De 3 a 5 vídeos por semana. No pedir «me gusta» ni prometer premios.
 - Antes de escribir guiones nuevos, mirar en Metricool qué vídeos tienen más visualizaciones y hacer más de ese tipo. Con menos de 5 vídeos publicados, no sacar conclusiones.
 
