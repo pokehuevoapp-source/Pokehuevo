@@ -36,9 +36,13 @@ export function newEgg(data, type, now, rnd = Math.random, fav = 0) {
   const pool = eggPool(data, type);
   const mon = pool.includes(fav) && rnd() < FAVORITE ? fav : pool[Math.floor(rnd() * pool.length)];
   return { id: `${now}-${Math.floor(rnd() * 1e6)}`, biome: type, mon, shiny: !!data.mons[mon].sh && rnd() > 1 - SHINY,
-    born: 0, egg: 0, t: now, food: 80, mood: 80, clean: 100, energy: 90, asleep: false, grow: 0, stage: 0 };
+    born: 0, egg: 0, t: now, food: 80, mood: 80, clean: 100, energy: 90, asleep: false, grow: 0, stage: 0, train: 60, lv: 1, xp: 0 };
 }
 
+/** Saves from before the Training Update: older stages start at a higher level. */
+export function upgrade(p) { p.train ??= 60; p.lv ??= 1 + 9 * (p.stage || 0); p.xp ??= 0; return p; }
+
+export const REST = 100; // energy per hour asleep
 /** Bring a pet up to `now`. Returns true when an egg hatches in this call. */
 export function advance(p, now) {
   if (now <= p.t) return false; // clock moved back: wait rather than undo progress
@@ -53,7 +57,8 @@ export function advance(p, now) {
   for (m = Math.min(m, CAP); m > 0; m--) {
     const k = (p.asleep ? 0.4 : 1) / 60;
     for (const s of ['food', 'mood', 'clean']) p[s] = clamp(p[s] - DECAY[s] * k);
-    p.energy = clamp(p.energy + (p.asleep ? 20 : -DECAY.energy) / 60);
+    p.energy = clamp(p.energy + (p.asleep ? REST : -DECAY.energy) / 60);
+    p.train = clamp(p.train + (p.asleep ? 40 : 15) / 60);
     if (p.asleep && p.energy >= 100) p.asleep = false;
     if (Math.min(p.food, p.mood, p.clean, p.energy) >= 25) p.grow++;
   }
@@ -61,8 +66,8 @@ export function advance(p, now) {
 }
 
 export const isFinal = (p, data) => !!p.born && !data.mons[p.mon].e.length;
-/** One egg to start with, and one more for each Pokémon raised to its final stage. */
-export const canAdopt = (pets, data) => pets.length <= pets.filter(p => isFinal(p, data)).length;
+/** One egg to start with, and one more for each Pokémon raised to its final stage. Eggs won exploring do not count. */
+export const canAdopt = (pets, data) => { const own = pets.filter(p => !p.won); return own.length <= own.filter(p => isFinal(p, data)).length; };
 export const canEvolve = (p, data) => !!p.born && !p.asleep && data.mons[p.mon].e.length > 0 && p.grow >= GROW[Math.min(p.stage, 1)];
 
 export function evolve(p, data, rnd = Math.random) {
@@ -81,6 +86,8 @@ export function act(p, a, q = .4) {
   if (p.asleep) return 'Está durmiendo';
   if (a === 'feed') { if (p.food > 90) return 'Está lleno'; p.food = clamp(p.food + 30); p.clean = clamp(p.clean - 4); }
   if (a === 'play') { if (p.energy < 10) return 'Está agotado'; p.mood = clamp(p.mood + 15 + 25 * q); p.energy = clamp(p.energy - 8); }
+  if (a === 'train') { if (p.energy < 12) return 'Está agotado'; if (p.train < 20) return 'Ahora no le apetece entrenar'; p.energy = clamp(p.energy - 12); p.train = clamp(p.train - 20); }
+  if (a === 'trip') { if (p.energy < 40) return 'Necesita descansar antes de salir'; if (p.food < 20) return 'Tiene hambre. Dale de comer antes de salir'; p.energy = 0; }
   if (a === 'ball') { p.mood = clamp(p.mood + 8); p.energy = clamp(p.energy - 1); } // one throw and return outside the app
   if (a === 'wash') p.clean = 100;
   if (a === 'pet') p.mood = clamp(p.mood + 2);

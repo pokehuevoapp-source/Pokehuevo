@@ -102,3 +102,45 @@ function pop(cv, label, kit, done) {
   }
   raf = requestAnimationFrame(frame); return () => { if (!over) stop(); };
 }
+
+/* ---------- gym: each game reports a score and q (0 to 1), like the minigames ---------- */
+export const GYM = [
+  ['lift', 'Pesas', 'Toca cuando la marca esté en la zona verde. Doce levantadas.', 'levantadas', n => n / 11],
+  ['run', 'Cinta', 'Toca para mantener el ritmo dentro de la zona verde.', 'metros', n => n / 170],
+  ['bag', 'Saco', 'Toca el lado que se enciende, antes de que se apague.', 'golpes', n => n / 24],
+].map(([id, name, text, unit, q]) => ({ id, name, text, unit, quality: n => Math.max(0, Math.min(1, q(n))) }));
+
+export function gym(id, cv, label, kit, done) {
+  const H = Math.round(W * cv.clientHeight / cv.clientWidth), floor = Math.round(H * .74), c = cv.getContext('2d'), R = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }; cv.width = W; cv.height = H;
+  const bg = document.createElement('canvas'); bg.width = W; bg.height = H; { const x = bg.getContext('2d'), P = (a, b, w, h, f) => { x.fillStyle = f; x.fillRect(a, b, w, h); };
+    P(0, 0, W, H, '#5a6fa8'); for (let y = 0; y < floor; y += 12) for (let i = 0; i < W; i += 24) P(i + (y / 12 % 2) * 12, y, 23, 11, '#647ab5'); P(0, floor - 16, W, 2, '#46578a');
+    for (const i of [10, 48, 86]) { P(i, floor - 74, 25, 34, '#2b2440'); P(i + 2, floor - 72, 21, 30, '#b9dcf2'); P(i + 5, floor - 69, 3, 24, '#e3f3fc'); }
+    P(0, floor - 4, W, H - floor + 4, '#c08a4c'); for (let y = floor; y < H; y += 9) P(0, y, W, 1, '#a87440'); P(0, floor - 4, W, 2, '#dba96a'); }
+  const LONG = 20000, zone = [.4, .6]; let raf, last = 0, t = 0, score = 0, over = false, tries = 0, up = 0, good = 0, speed = .3, side = 1, lit = 700, until = 0, swing = 0, struck = 0, bad = 0;
+  const mark = () => (1 + Math.sin(t / (430 - tries * 14))) / 2, stop = () => { over = true; cancelAnimationFrame(raf); cv.onpointerdown = null; }, end = () => { stop(); done(Math.floor(score)); };
+  cv.onpointerdown = e => {
+    if (id === 'lift') { if (up > t) return; const m = mark(), ok = m > zone[0] && m < zone[1]; tries++; up = t + 520; good = ok ? 1 : 0; if (ok) score++; kit.beep(ok ? 640 : 140, 90); }
+    if (id === 'run') { speed = Math.min(1, speed + .085); kit.beep(260 + speed * 300, 40); }
+    if (id === 'bag') { const right = e.clientX > cv.clientWidth / 2 ? 1 : -1; if (until > t && right === side) { score++; struck = t; swing = -side; until = 0; lit = t + Math.max(160, 420 - t / 60); kit.beep(520, 70); } else { score = Math.max(0, score - 1); bad = t; kit.beep(130, 90); } }
+  };
+  function bell(x, y) { R(x - 26, y - 1, 52, 3, '#2b2440'); R(x - 26, y, 52, 1, '#b9b2c2'); for (const k of [-1, 1]) { R(x + k * 21 - 2, y - 9, 5, 19, '#2b2440'); R(x + k * 21 - 1, y - 8, 3, 17, '#e4572e'); R(x + k * 26 - 2, y - 6, 4, 13, '#2b2440'); R(x + k * 26 - 1, y - 5, 2, 11, '#ffd23f'); } }
+  function meter(v, a, b) { const x = 14, w = W - 28, y = floor + 26; R(x - 2, y - 2, w + 4, 12, '#2b2440'); R(x, y, w, 8, '#7a5236'); R(x + w * a, y, w * (b - a), 8, '#6fce5f'); R(x + w * v - 2, y - 4, 4, 16, '#fff'); }
+  function frame(now) {
+    raf = requestAnimationFrame(frame); const dt = Math.min(50, now - (last || now)); last = now; t += dt; c.drawImage(bg, 0, 0); const float = kit.fly ? 4 : 0;
+    if (id === 'lift') {
+      const k = up > t ? Math.sin(Math.PI * (1 - (up - t) / 520)) : 0; R(50, floor - 2, 20, 4, '#0003'); kit.mon(c, k > .2 ? (good ? 'hop' : 'hurt') : 'idle', t * .06, 60, floor - float); bell(60, floor - 9 - k * (good ? 40 : 9)); meter(mark(), ...zone); label(`Pesas: ${score} · ${12 - tries}`); if (tries >= 12 && up <= t) return end();
+    }
+    if (id === 'run') {
+      speed = Math.max(0, speed - dt * .00034); const ok = speed > .55 && speed < .82; if (ok) score += dt * .009; R(22, floor - 6, 76, 10, '#2b2440'); R(24, floor - 4, 72, 3, '#5b5470'); for (let i = 0; i < 8; i++) R(24 + ((i * 9 - t * speed * .08) % 72 + 72) % 72, floor - 4, 3, 3, '#8b8494'); R(94, floor - 40, 4, 36, '#2b2440'); R(88, floor - 46, 14, 9, '#2b2440'); R(90, floor - 44, 10, 5, ok ? '#6fce5f' : '#e4572e');
+      kit.mon(c, speed > .08 ? 'walk' : 'idle', t * (.02 + speed * .14), 56, floor - 6 - float); meter(speed, .55, .82); label(`${Math.floor(score)} m · ${Math.max(0, Math.ceil((LONG - t) / 1000))} s`);
+    }
+    if (id === 'bag') {
+      if (t > lit && !until) { side = Math.random() < .5 ? -1 : 1; until = t + Math.max(520, 1050 - t / 38); } if (until && t > until) { until = 0; lit = t + 260; } swing *= Math.pow(.996, dt); const sx = 60 + Math.round(Math.sin((t - struck) / 90) * swing * 9);
+      R(59, 0, 2, floor - 78, '#2b2440'); R(sx - 12, floor - 78, 24, 48, '#2b2440'); R(sx - 10, floor - 76, 20, 44, '#d1495b'); R(sx - 10, floor - 58, 20, 5, '#f3d6c0'); R(sx - 8, floor - 74, 4, 38, '#e8788a');
+      for (const k of [-1, 1]) { const on = until > t && k === side, x = 60 + k * 38; R(x - 15, floor - 70, 30, 30, '#2b2440'); R(x - 13, floor - 68, 26, 26, on ? '#ffd23f' : '#46578a'); if (on) kit.icon(c, 'glove', x - 5, floor - 60); }
+      kit.mon(c, t - struck < 260 && struck ? 'hop' : t - bad < 260 && bad ? 'hurt' : 'idle', t * .06, 60, floor + 14 - float); label(`Golpes: ${score} · ${Math.max(0, Math.ceil((LONG - t) / 1000))} s`);
+    }
+    if (id !== 'lift' && t >= LONG) end();
+  }
+  raf = requestAnimationFrame(frame); return () => { if (!over) stop(); };
+}

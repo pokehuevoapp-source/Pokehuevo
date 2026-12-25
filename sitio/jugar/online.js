@@ -81,7 +81,7 @@ export function online(kit) {
     if (t.done.includes(uid)) return; const save = kit.save(), mineId = t.p[uid].id, x = t.p[other(t)], id = `${t.id}-${uid.slice(0, 6)}`;
     // If this phone already collected it but could not say so, only the notice is sent again.
     if (!save.pets.some(p => p.id === id)) {
-      const n = v => Math.max(0, Math.min(100, +v || 0)); if (!M[x.mon]) return; const got = { id, biome: L.BIOMES.some(b => b.type === x.biome) ? x.biome : M[x.mon].t[0], mon: x.mon, shiny: !!x.shiny && !!M[x.mon].sh, born: Date.now(), egg: L.HATCH, t: Date.now(), food: n(x.food), mood: n(x.mood), clean: n(x.clean), energy: n(x.energy), asleep: false, grow: Math.max(0, +x.grow || 0), stage: Math.max(0, Math.min(2, x.stage | 0)) };
+      const n = v => Math.max(0, Math.min(100, +v || 0)); if (!M[x.mon]) return; const got = { id, biome: L.BIOMES.some(b => b.type === x.biome) ? x.biome : M[x.mon].t[0], mon: x.mon, shiny: !!x.shiny && !!M[x.mon].sh, born: Date.now(), egg: L.HATCH, t: Date.now(), food: n(x.food), mood: n(x.mood), clean: n(x.clean), energy: n(x.energy), asleep: false, grow: Math.max(0, +x.grow || 0), stage: Math.max(0, Math.min(2, x.stage | 0)) }; L.upgrade(got);
       const i = save.pets.findIndex(p => p.id === mineId); if (i < 0) save.pets.push(got); else save.pets[i] = got; if (save.active === mineId || !save.active) save.active = id; kit.persist(true);
     }
     if (t.done.length) await S_.deleteDoc(ref('trades', t.id)); else await S_.updateDoc(ref('trades', t.id), { done: S_.arrayUnion(uid) });

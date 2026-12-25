@@ -1,5 +1,7 @@
 import * as L from './logic.js';
-import { GAMES, action, pairs, echo } from './games.js';
+import { GAMES, GYM, action, pairs, echo, gym } from './games.js';
+import * as T from './train.js';
+import * as X from './explore.js';
 import * as S from './scene.js';
 import * as cloud from './cloud.js';
 import * as snd from './sound.js';
@@ -9,9 +11,11 @@ const $ = id => document.getElementById(id);
 const native = window.Android; // present only inside the Android app
 const KEY = 'pokehuevo';
 const data = await (await fetch('data.json')).json();
-const blank = () => ({ v: 1, uid: '', device: '', pets: [], active: '', updated: 0 });
+const blank = () => ({ v: 1, uid: '', device: '', pets: [], active: '', updated: 0, coins: 0, candy: 0, gear: {}, news: '1.9' });
 let save = blank(), user = null, guest = false;
-try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private mode: play without storage */ }
+/** Fills in what older saves do not have. Without `news` it was made before the Training Update. */
+const modern = s => { const o = { ...blank(), news: s.pets?.length ? '' : '1.9', ...s }; o.pets.forEach(L.upgrade); return o; };
+try { save = modern(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode: play without storage */ }
 const pet = () => save.pets.find(p => p.id === save.active);
 const biome = t => L.BIOMES.find(b => b.type === t);
 
@@ -38,16 +42,20 @@ const sheet = S.sheet, drawEgg = S.drawEgg, backdrop = S.backdrop, icon = S.icon
 const drawMon = (c, id, ...rest) => S.drawMon(c, data.mons[id], ...rest);
 
 /* ---------- screens ---------- */
-const views = ['start', 'login', 'biomes', 'play', 'menu', 'games', 'arcade', 'offer', 'fav', 'online'];
+const views = ['start', 'login', 'biomes', 'play', 'menu', 'games', 'arcade', 'offer', 'fav', 'online', 'extra', 'trip'];
 function show(v) {
   if (v === 'login') connect().catch(() => { $('lmsg').textContent = 'No hay conexión. Puedes jugar sin cuenta y entrar más tarde.'; });
   for (const x of views) $(x).hidden = !(x === v || ((v === 'menu' || v === 'offer') && x === 'play' && pet())); if (v === 'biomes') $('back').hidden = !save.pets.length; }
 function route() {
+  $('msg').hidden = true;
   if (!save.device) return show('start');
   if (cloud.enabled && !user && !guest && !save.pets.length) return show('login');
   if (!pet()) return show('biomes');
+  if (save.news !== '1.9') return extra(X.news, () => { save.news = '1.9'; persist(); route(); }); // stays until the player closes it, even if the account connects meanwhile
   show('play'); hud();
 }
+/** Opens one of the screens in explore.js. */
+function extra(f, leave = route) { show('extra'); $('extra').scrollTop = 0; f({ data, box: $('extra').firstChild, save: () => save, pet, persist, leave }); }
 let sayT;
 function say(t) { $('msg').textContent = t; $('msg').hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { $('msg').hidden = true; }, 2600); }
 
@@ -62,19 +70,20 @@ for (const b of L.BIOMES) {
 icon($('star').getContext('2d'), 'star');
 drawEgg($('egg0').getContext('2d'), 22, 38, biome('ghost'));
 
-const BARS = [['food', 'Comida', '#e4572e'], ['mood', 'Ánimo', '#e0a020'], ['clean', 'Limpieza', '#3f93cf'], ['energy', 'Energía', '#7a5bbf']];
-$('bars').innerHTML = BARS.map(([k, n, c]) => `<div class="bar" data-k="${k}">${n}<i><b style="background:${c}"></b></i></div>`).join('') + '<div class="bar wide" data-k="grow"><span id="glabel"></span><i><b style="background:#4f9a4a"></b></i></div>';
-const ACTS = [['feed', 'Comer'], ['play', 'Jugar'], ['wash', 'Bañar'], ['sleep', 'Dormir']];
+const BARS = [['food', 'Comida', '#e4572e'], ['mood', 'Ánimo', '#e0a020'], ['clean', 'Limpieza', '#3f93cf'], ['energy', 'Energía', '#7a5bbf']], WIDE = [['train', 'Ganas de entrenar', '#e07a1f'], ['grow', '', '#4f9a4a']];
+$('bars').innerHTML = BARS.map(([k, n, c]) => `<div class="bar" data-k="${k}">${n}<i><b style="background:${c}"></b></i></div>`).join('') + WIDE.map(([k, n, c]) => `<div class="bar" data-k="${k}"><span${k === 'grow' ? ' id="glabel"' : ''}>${n}</span><i><b style="background:${c}"></b></i></div>`).join('');
+const ACTS = [['feed', 'Comer'], ['play', 'Jugar'], ['wash', 'Bañar'], ['sleep', 'Dormir'], ['gym', 'Entrenar'], ['trip', 'Explorar'], ['moves', 'Ataques'], ['shop', 'Tienda']];
+const OPEN = { play: () => pickGame(), gym: () => pickGame(true), trip: () => explore(), moves: () => extra(X.moves), shop: () => extra(X.shop) };
 for (const [a, n] of ACTS) {
   const e = document.createElement('button'); e.id = 'a-' + a; e.innerHTML = `<canvas width="10" height="10"></canvas><span>${n}</span>`; icon(e.firstChild.getContext('2d'), a);
-  e.onclick = () => a === 'play' ? pickGame() : doAct(a); $('acts').append(e);
+  e.onclick = () => OPEN[a] ? OPEN[a]() : doAct(a); $('acts').append(e);
 }
 const evo = document.createElement('button'); evo.className = 'go all'; evo.textContent = '¡Quiere evolucionar!'; evo.hidden = true; $('acts').prepend(evo);
 
 function hud() {
   const p = pet(); if (!p) return; snd.calm(p.asleep);
   const m = data.mons[p.mon], egg = !p.born;
-  $('name').textContent = egg ? 'Huevo de ' + biome(p.biome).name : m.n; $('star').hidden = egg || !p.shiny;
+  $('name').textContent = egg ? 'Huevo de ' + (p.won ? m.n : biome(p.biome).name) : `${m.n} Nv ${p.lv}`; $('star').hidden = egg || !p.shiny;
   const last = !egg && !m.e.length, goal = L.GROW[Math.min(p.stage, 1)];
   document.querySelectorAll('.bar').forEach(b => {
     const g = b.dataset.k === 'grow'; b.hidden = egg && !g;
@@ -82,7 +91,8 @@ function hud() {
   });
   $('glabel').textContent = egg ? 'Calor' : last ? 'Etapa final' : 'Crecimiento';
   for (const [a] of ACTS) $('a-' + a).hidden = egg;
-  $('a-sleep').lastChild.textContent = p.asleep ? 'Despertar' : 'Dormir';
+  $('a-sleep').lastChild.textContent = p.asleep ? 'Despertar' : 'Dormir'; const left = Math.ceil((100 - p.energy) / L.REST * 60);
+  document.querySelector('[data-k=energy]').firstChild.data = p.asleep ? `Descansa: ${left} min` : 'Energía';
   evo.hidden = !L.canEvolve(p, data);
 }
 const fx = { anim: '', until: 0, x: .5, y: 0, dir: 1, walk: 0, drag: null, hearts: [], flash: 0, poke: 0 };
@@ -97,6 +107,7 @@ function doAct(a, q) {
   else if (a === 'feed') { voice(p, .16); play(data.mons[p.mon].a.eat ? 'eat' : 'hop', 1500); }
   else if (a === 'play' || a === 'pet') { play('hop', 900); if (p.born) { fx.hearts.push(performance.now()); voice(p); } fx.poke = performance.now(); }
   else if (a === 'wash') say('¡Reluciente!');
+  else if (a === 'train') play('hop', 900);
   if (L.advance(p, Date.now())) hatched(p);
   hud(); persist(); if (a === 'feed' || a === 'sleep') syncOverlay();
 }
@@ -104,9 +115,10 @@ evo.onclick = () => { const p = pet(), was = data.mons[p.mon].n; if (!L.canEvolv
 
 /* ---------- minigames ---------- */
 let quit = () => {};
-function pickGame() {
-  const p = pet(), no = p.asleep ? 'Está durmiendo' : p.energy < 10 ? 'Está agotado' : ''; if (no) return say(no);
-  $('glist').replaceChildren(...GAMES.map(g => {
+function pickGame(train) {
+  const p = pet(), no = p.asleep ? 'Está durmiendo' : p.energy < (train ? 12 : 10) ? 'Está agotado' : train && p.train < 20 ? 'Ahora no le apetece entrenar' : ''; if (no) return say(no);
+  $('games').style.background = train ? '#3f5a94' : ''; $('gtitle').textContent = train ? 'Gimnasio' : 'Minijuegos'; $('ghint').textContent = train ? 'Cuanto mejor lo hagas, más experiencia gana.' : 'Cuanto mejor lo hagas, más se anima tu Pokémon.';
+  $('glist').replaceChildren(...(train ? GYM : GAMES).map(g => {
     const e = document.createElement('button'), b = document.createElement('b'), s = document.createElement('small'), r = save.best?.[g.id];
     b.textContent = g.name; s.textContent = g.text + (r ? ` Récord: ${r}.` : ''); e.append(b, s); e.onclick = () => runGame(g); return e;
   }));
@@ -115,22 +127,31 @@ function pickGame() {
 function runGame(g) {
   const p = pet(), label = t => { if ($('glab').textContent !== t) $('glab').textContent = t; };
   quit(); show('arcade'); $('gend').hidden = true; const cards = g.id === 'pairs' || g.id === 'echo'; $('gcv').hidden = cards; $('cards').hidden = !cards;
-  const done = n => {
+  const train = GYM.includes(g), done = n => {
     const old = save.best?.[g.id], rec = n > 0 && (!old || (g.low ? n < old : n > old));
     if (rec) save.best = { ...save.best, [g.id]: n };
-    doAct('play', g.quality(n));
+    let more = ''; doAct(train ? 'train' : 'play', g.quality(n));
+    if (train) { const xp = Math.round((8 + 30 * g.quality(n)) * (1 + p.lv * .06)), up = T.gain(p, xp, data); more = ` Gana ${xp} de experiencia. ${X.levelled(up, data.mons[p.mon].n, p.lv)}`; hud(); persist(!!up.up); }
     $('gres').textContent = g.low ? `${n} intentos` : `${n} ${g.unit}`;
-    $('gtxt').textContent = rec ? '¡Nuevo récord!' : `Récord: ${save.best?.[g.id] || 0}`; $('gend').hidden = false; $('gagain').disabled = pet().energy < 10;
+    $('gtxt').textContent = rec ? '¡Nuevo récord!' : `Récord: ${save.best?.[g.id] || 0}`; $('gtxt').textContent += (train && !rec ? '.' : '') + more; $('gend').hidden = false; $('gagain').disabled = pet().energy < 12 || (train && pet().train < 20);
   };
   $('gagain').onclick = () => runGame(g);
   if (cards) {
     const all = L.eggPool(data, p.biome).sort(() => Math.random() - .5).slice(0, g.id === 'echo' ? 4 : 6); $('cards').classList.toggle('four', g.id === 'echo');
     quit = (g.id === 'echo' ? echo : pairs)($('cards'), label, all, (k, id) => { const x = k.getContext('2d'), im = sheet(data.mons[id].f), go = () => drawMon(x, id, 'idle', 0, 24, 46); if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go); }, id => data.mons[id].n, done, id => snd.speak(id, data.mons[id]));
-  } else quit = action(g.id, $('gcv'), label, { fly: !!data.mons[p.mon].fly, beep: snd.beep, mon: (c, a, t, x, y, f) => S.drawMon(c, S.look(data.mons[p.mon], p.shiny), a, t, x, y, f), icon, bg: (c, w, h) => backdrop(c, w, h, biome(p.biome)) }, done);
+  } else quit = (train ? gym : action)(g.id, $('gcv'), label, { fly: !!data.mons[p.mon].fly, beep: snd.beep, mon: (c, a, t, x, y, f) => S.drawMon(c, S.look(data.mons[p.mon], p.shiny), a, t, x, y, f), icon, bg: (c, w, h) => backdrop(c, w, h, biome(p.biome)) }, done);
 }
 $('gquit').onclick = () => { quit(); route(); }; $('gdone').onclick = route; $('gback').onclick = route;
 
+let endTrip = null;
+function explore() {
+  const p = pet(); if (p.asleep) return say('Está durmiendo'); const no = L.act({ ...p }, 'trip'); if (no) return say(no);
+  native?.stopPet(); show('trip');
+  endTrip = X.trip({ data, root: $('trip'), save: () => save, pet, persist, leave: t => { endTrip?.(); endTrip = null; route(); if (t) say(t); } });
+}
+
 /* ---------- scene ---------- */
+const FLOOR = .7;
 const cv = $('scene'), c = cv.getContext('2d'); let bg, bgKey = '';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 function frame(now) {
@@ -139,7 +160,7 @@ function frame(now) {
   const w = cv.clientWidth > cv.clientHeight ? Math.round(170 * cv.clientWidth / cv.clientHeight) : 120, h = Math.round(w * cv.clientHeight / cv.clientWidth), b = biome(p.biome);
   if (bgKey !== b.type + w + h) { bgKey = b.type + w + h; cv.width = w; cv.height = h; bg = document.createElement('canvas'); bg.width = w; bg.height = h; backdrop(bg.getContext('2d'), w, h, b); }
   c.drawImage(bg, 0, 0);
-  const floor = Math.round(h * .76), tick = still.matches ? 0 : now * .06;
+  const floor = Math.round(h * FLOOR), tick = still.matches ? 0 : now * .06;
   c.fillStyle = b.spark; const r = S.rnd(41);
   for (let i = 0; i < 12; i++) { const s = r(), y = (r() * h * .66 + tick * (.12 + s * .1)) % (h * .66); c.globalAlpha = .7; c.fillRect(Math.round(s * w + Math.sin(y / 9 + i) * 4), Math.round(['fire', 'ghost', 'psychic'].includes(b.type) ? h * .66 - y : y), 1 + (i % 3 === 0), 1 + (i % 3 === 0)); }
   c.globalAlpha = 1;
@@ -169,14 +190,14 @@ function frame(now) {
   if (flash) { c.globalAlpha = 1 - (now - fx.flash) / 900; c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
 }
 let down = null;
-const onPet = (px, py) => { const up = (.76 * cv.clientHeight - py) / cv.clientHeight * cv.height - fx.y; return Math.abs(px / cv.clientWidth - fx.x) < .2 && up > -14 && up < 52; };
+const onPet = (px, py) => { const up = (FLOOR * cv.clientHeight - py) / cv.clientHeight * cv.height - fx.y; return Math.abs(px / cv.clientWidth - fx.x) < .2 && up > -14 && up < 52; };
 cv.onpointerdown = e => { down = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); };
 cv.onpointermove = e => {
   const p = pet(); if (!down || !p?.born || p.asleep) return;
   if (!fx.drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 12) return;
   const near = onPet(down.x, down.y);
   if (!fx.drag && !near) return;
-  fx.drag = true; fx.x = Math.max(.1, Math.min(.9, e.clientX / cv.clientWidth)); fx.y = Math.max(0, (.76 - e.clientY / cv.clientHeight) * cv.height - 12);
+  fx.drag = true; fx.x = Math.max(.1, Math.min(.9, e.clientX / cv.clientWidth)); fx.y = Math.max(0, (FLOOR - e.clientY / cv.clientHeight) * cv.height - 12);
 };
 cv.onpointerup = cv.onpointercancel = e => {
   const p = pet(), tap = down && !fx.drag; if (fx.drag) fx.tx = undefined; fx.drag = null; down = null;
@@ -186,13 +207,13 @@ cv.onpointerup = cv.onpointercancel = e => {
 /* ---------- Android overlay ---------- */
 function syncOverlay() {
   const p = pet(); if (!native || !p) return;
-  if (!p.born || p.asleep) return native.stopPet();
+  if (!p.born) return native.stopPet();
   if (!native.isWalking()) return;
   startOverlay();
 }
 function startOverlay() {
   const p = pet(), m = S.look(data.mons[p.mon], p.shiny), b = biome(p.biome);
-  native.startPet(JSON.stringify({ name: m.n, sheet: `sprites/${m.f}.png`, anims: m.a, food: p.food, t: p.t, fly: !!m.fly, voice: snd.packed(p.mon, data.mons[p.mon]), color: b.far }));
+  native.startPet(JSON.stringify({ name: m.n, sheet: `sprites/${m.f}.png`, anims: m.a, food: p.food, energy: p.energy, asleep: !!p.asleep, t: p.t, fly: !!m.fly, voice: snd.packed(p.mon, data.mons[p.mon]), color: b.far }));
 }
 function pullEvents() {
   if (!native) return; const p = pet(), ev = JSON.parse(native.takeEvents() || '[]');
@@ -227,13 +248,13 @@ function menu() {
         }
       }
       else if (native.isWalking()) btn('Guardar al Pokémon', () => { native.stopPet(); menu(); });
-      else btn('Sacar a pasear por la pantalla', () => { if (!p?.born || p.asleep) { show('play'); return say(p?.asleep ? 'Está durmiendo' : 'Primero tiene que nacer'); } startOverlay(); menu(); });
+      else btn('Sacar a pasear por la pantalla', () => { if (!p?.born) { show('play'); return say('Primero tiene que nacer'); } startOverlay(); menu(); });
     } else if (APK_URL) { const e = document.createElement('a'); e.className = 'btn go'; e.href = APK_URL; e.textContent = 'Descargar la app de Android'; d.append(e); }
     else note('En la app de Android tu Pokémon podrá salir a pasear por la pantalla.');
   } else note('En iPhone, abre esta web en Safari, toca Compartir y luego «Añadir a pantalla de inicio».');
   $('box').replaceChildren(...save.pets.map(q => {
     const e = document.createElement('button'), k = document.createElement('canvas'), s = document.createElement('span'); k.width = k.height = 48;
-    s.textContent = q.born ? data.mons[q.mon].n + (q.shiny ? ' shiny' : '') : 'Huevo'; e.append(k, s); if (q.id === save.active) e.style.background = '#ffe28a';
+    s.textContent = q.born ? data.mons[q.mon].n + (q.shiny ? ' shiny' : '') + ` Nv ${q.lv}` : q.won ? `Huevo de ${data.mons[q.mon].n}` : 'Huevo'; e.append(k, s); if (q.id === save.active) e.style.background = '#ffe28a';
     const x = k.getContext('2d'), m = S.look(data.mons[q.mon], q.shiny), im = sheet(m.f), go = () => { S.drawMon(x, m, 'idle', 0, 24, 46); if (q.shiny) icon(x, 'star', 2, 2); };
     if (!q.born) drawEgg(x, 24, 42, biome(q.biome)); else if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go);
     e.onclick = () => { if (q.id !== save.active) { if (p) L.advance(p, Date.now()); q.t = Date.now(); save.active = q.id; fx.x = .5; fx.y = 0; fx.tx = undefined; persist(true); syncOverlay(); } route(); };
@@ -296,11 +317,12 @@ async function onUser(u) {
   if (!u) { if ($('login').hidden) route(); return; } // connecting must not close the sign-in form
   let remote;
   try { remote = await cloud.load(u.uid); } catch { return say('Sin conexión: sigues con la partida de este móvil'); }
-  if (save.uid === u.uid) { if (remote && remote.updated > save.updated) save = { ...remote, device: save.device }; }
-  else if (save.uid) save = { ...(remote || blank()), device: save.device }; // another person's save: never mix
+  if (save.uid === u.uid) { if (remote && remote.updated > save.updated) save = { ...modern(remote), device: save.device }; }
+  else if (save.uid) save = { ...modern(remote || blank()), device: save.device }; // another person's save: never mix
   else if (remote) { // guest progress joins the account instead of replacing it
     const ids = new Set(remote.pets.map(p => p.id));
-    save = { ...remote, best: { ...save.best, ...remote.best }, device: save.device, pets: [...remote.pets, ...save.pets.filter(p => !ids.has(p.id))] };
+    remote = modern(remote); const gear = { ...save.gear }; for (const [k, v] of Object.entries(remote.gear)) gear[k] = Math.max(v, gear[k] || 0);
+    save = { ...remote, best: { ...save.best, ...remote.best }, coins: remote.coins + save.coins, candy: remote.candy + save.candy, gear, device: save.device, pets: [...remote.pets, ...save.pets.filter(p => !ids.has(p.id))] };
   }
   const same = save.uid === u.uid; save.uid = u.uid; user = u; sent = remote?.updated || 0;
   if (same) { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* no storage */ } upload(!remote); } else persist(true);

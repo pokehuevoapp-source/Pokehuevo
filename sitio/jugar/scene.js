@@ -59,11 +59,21 @@ const ICONS = {
   door: ['..wwwwww..', '..wbbbbw..', '..wbbbbw..', '..wbbbbw..', '..wbbbyw..', '..wbbbbw..', '..wbbbbw..', '..wbbbbw..', '..wwwwww..', '..........'],
   home: ['....rr....', '...rrrr...', '..rrrrrr..', '.rrrrrrrr.', '..wwwwww..', '..wwkkww..', '..wwkkww..', '..wwkkww..', '..........', '..........'],
   star: ['....y....', '....y....', '...yyy...', 'yyyywyyyy', '.yywwwyy.', '..yywyy..', '..yyyyy..', '.yyy.yyy.', '.y.....y.'],
+  gym: ['..........', '.oo....oo.', '.oo....oo.', 'yoo....ooy', 'yookkkkooy', 'yookkkkooy', 'yoo....ooy', '.oo....oo.', '.oo....oo.', '..........'],
+  trip: ['....kk....', '...kwwk...', '..kwrrwk..', '.kwwrrwwk.', 'kwwwrrwwwk', 'kwwwbbwwwk', '.kwwbbwwk.', '..kwbbwk..', '...kwwk...', '....kk....'],
+  moves: ['......yy..', '.....yy...', '....yy....', '...yyyyy..', '..yyyyy...', '....yy....', '...yy.....', '..yy......', '..y.......', '..........'],
+  shop: ['..........', '.rwrwrwrw.', '.rwrwrwrw.', 'rrwwrrwwrr', '.kkkkkkkk.', '.kbbk..kk.', '.kbbk..kk.', '.kkkk..kk.', '.kkkk..kk.', '..........'],
+  coin: ['...kkkk...', '..kyyyyk..', '.kywyyyyk.', 'kywyyyoyyk', 'kywyyyoyyk', 'kyyyyyoyyk', 'kyyyyyoyyk', '.kyyooyyk.', '..kyyyyk..', '...kkkk...'],
+  candy: ['..........', 'p.......p.', 'pp.ppp.pp.', '.ppwppppp.', '..pwpppp..', '..pppppp..', '.pppppppp.', 'pp.ppp.pp.', 'p.......p.', '..........'],
+  glove: ['..........', '...rrrr...', '..rrwrrr..', '.rrwrrrrr.', '.rrrrrrrr.', '.rrrrrrrr.', '..rrrrrr..', '..wwwwww..', '..rrrrrr..', '..........'],
+  vest: ['..........', '.ll....ll.', '.lll..lll.', '.llllllll.', '..lwllll..', '..lwllll..', '..llllll..', '..lkkkkl..', '..llllll..', '..........'],
+  boots: ['..........', '..bbb.....', '..bbb.....', '..bbb.....', '..bbb.....', '..bbbb....', '..bbbbbb..', '..bbbbbbb.', '..kkkkkkk.', '..........'],
+  egg: ['...kkkk...', '..kwwwwk..', '.kwwwwwwk.', '.kwggwwwk.', 'kwwggwwwwk', 'kwwwwwggwk', 'kwwwwwggwk', '.kwggwwwk.', '..kwwwwk..', '...kkkk...'],
   voz: ['.....w....', '....ww..w.', '..wwww...w', 'wwwwww.w.w', 'wwwwww.w.w', 'wwwwww.w.w', '..wwww...w', '....ww..w.', '.....w....', '..........'],
   mudo: ['.....w....', '....ww....', '..wwww.r.r', 'wwwwww.r.r', 'wwwwww..r.', 'wwwwww.r.r', '..wwww.r.r', '....ww....', '.....w....', '..........'],
   heart: ['.rr.rr.', 'rrrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
 };
-const INK = { g: '#3f8a3c', r: '#e4572e', w: '#fff', k: '#2b2440', b: '#3f93cf', y: '#d99a1c' };
+const INK = { g: '#3f8a3c', r: '#e4572e', w: '#fff', k: '#2b2440', b: '#3f93cf', y: '#d99a1c', o: '#ff8a4c', p: '#ff7fb8', l: '#9fb0bf' };
 export const icon = (c, n, x = 0, y = 0) => ICONS[n].forEach((l, j) => [...l].forEach((k, i) => { if (INK[k]) { c.fillStyle = INK[k]; c.fillRect(x + i, y + j, 1, 1); } }));
 
 /** Moves a flyer to random spots. o.x is a fraction of the width, o.y the height above the ground in pixels. Returns whether it is moving. */

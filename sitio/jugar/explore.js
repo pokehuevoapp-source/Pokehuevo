@@ -1,0 +1,101 @@
+// Screens of the Training Update: exploring, moves, shop and the news page. The rules are in train.js.
+import * as S from './scene.js';
+import * as L from './logic.js';
+import * as T from './train.js';
+import * as snd from './sound.js';
+
+const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const btn = (text, f, cls) => { const e = el('button', text, cls); e.type = 'button'; e.onclick = f; return e; };
+const pic = (n, px = 40) => { const k = el('canvas', '', 'px'); k.width = k.height = 10; k.style.width = k.style.height = px + 'px'; S.icon(k.getContext('2d'), n); return k; };
+const kindOf = m => m.t ? L.BIOMES.find(b => b.type === m.t).label : 'Para todos';
+export const detail = m => m.t ? `${kindOf(m)} · fuerza ${m.pow} · ${Math.round(m.acc * 100)} %. ${m.text}.` : `${m.text}.`;
+
+/** kit: { data, box, save(), pet(), persist(soon), leave(message) } */
+export function moves({ data, box, pet, persist, leave }) {
+  const p = pet(), all = T.known(p, data); let mine = T.kit(p, data); const next = T.learnset(data.mons[p.mon]).find(([l]) => l > p.lv);
+  const list = el('div', '', 'stack'), msg = el('p'); msg.setAttribute('role', 'status');
+  const paint = () => list.replaceChildren(...all.map(k => {
+    const m = T.MOVES[k], on = mine.includes(k), e = btn('', () => {
+      if (on) { if (mine.length === 1) { msg.textContent = 'Tiene que llevar al menos uno.'; return; } mine = mine.filter(x => x !== k); }
+      else { if (mine.length === 4) { msg.textContent = 'Ya lleva cuatro. Quita uno antes.'; return; } mine = [...mine, k]; }
+      msg.textContent = `Lleva ${mine.length} de 4.`; p.moves = mine; persist(); paint();
+    }, on ? 'on' : ''); e.setAttribute('aria-pressed', on); e.append(el('b', (on ? '✓ ' : '') + m.n), el('small', detail(m))); return e; }));
+  paint(); msg.textContent = `Lleva ${mine.length} de 4.`;
+  box.replaceChildren(el('h1', 'Ataques'), el('p', `${data.mons[p.mon].n}, nivel ${p.lv}. Elige los cuatro que usará al explorar.`), msg, list, el('p', next ? `Aprenderá ${T.MOVES[next[1]].n} en el nivel ${next[0]}.` : 'Ya los conoce todos.'), btn('Volver', () => leave(), 'go'));
+}
+
+export function shop({ data, box, save, pet, persist, leave }, note = '') {
+  const s = save(), p = pet(), again = t => shop({ data, box, save, pet, persist, leave }, t);
+  const card = (icon, name, text, ...b) => { const c = el('div', '', 'item'), d = el('div'); d.append(el('b', name), el('small', text)); c.append(pic(icon), d, ...b); return c; };
+  const pay = (what, cost, name) => { const b = btn(String(cost), () => { const no = T.buy(s, what); if (!no) { snd.beep(880, 90); persist(); } again(no || `Has comprado: ${name}.`); }, 'pay'); b.prepend(pic('coin', 20)); b.setAttribute('aria-label', `Comprar ${name} por ${cost} monedas`); b.disabled = (s.coins || 0) < cost; return b; };
+  const purse = el('p', '', 'purse'); purse.append(pic('coin', 26), el('b', String(s.coins || 0)));
+  const give = btn(`Dar (${s.candy || 0})`, () => { s.candy--; const n = T.candyXp(p), g = T.gain(p, n, data); snd.speak(p.mon, data.mons[p.mon]); persist(); again(levelled(g, data.mons[p.mon].n, p.lv) || `${data.mons[p.mon].n} gana ${n} de experiencia.`); }); give.disabled = !s.candy || !p.born || p.lv >= T.TOP;
+  const msg = el('p', note || 'Las monedas se encuentran explorando.'); msg.setAttribute('role', 'status');
+  box.replaceChildren(el('h1', 'Tienda'), purse, msg, card('candy', 'Dulce de fuerza', 'Da experiencia', pay('candy', T.CANDY, 'Dulce de fuerza'), give),
+    ...T.GEAR.map(([id, n, t]) => { const lv = s.gear?.[id] || 0; return card(id, n, `${t}. Nivel ${lv} de ${T.GEAR_MAX}`, ...(lv < T.GEAR_MAX ? [pay(id, T.price(lv), n)] : [])); }),
+    el('p', 'El equipo sirve para todos tus Pokémon.'), btn('Volver', () => leave(), 'go'));
+}
+export const levelled = (g, name, lv) => g.up ? `¡${name} sube al nivel ${lv}!` + (g.learnt.length ? ` Aprende ${g.learnt.map(k => T.MOVES[k].n).join(' y ')}.` : '') : '';
+
+export function news({ box, leave }) {
+  const row = (i, t, d) => { const c = el('div', '', 'item'), x = el('div'); x.append(el('b', t), el('small', d)); c.append(pic(i), x); return c; };
+  box.replaceChildren(el('h1', 'Training Update'), row('gym', 'Gimnasio', 'Pesas, cinta y saco. Mira sus ganas de entrenar.'), row('trip', 'Explorar', 'Camina por un bioma al azar, combate y sube de nivel.'), row('egg', 'Huevos de rivales', 'Si ganas, la mitad de las veces te llevas un huevo de su especie. Te espera en el menú.'),
+    row('coin', 'Tienda', 'Gasta las monedas que encuentres en dulces y equipo.'), row('sleep', 'Dormir', 'Descansa en una hora como mucho. En Android, también en una esquina de la pantalla.'), btn('¡Vamos!', () => leave(), 'go'));
+}
+
+const FIGHTS = 3;
+/** A walk with three meetings. Everything won is saved at once, so closing the game loses nothing. Returns a function that stops it. */
+export function trip({ data, root, save, pet, persist, leave }) {
+  const p = pet(), M = data.mons, me = S.look(M[p.mon], p.shiny), b = L.BIOMES[Math.floor(Math.random() * L.BIOMES.length)], mine = T.fighter(p, data, save().gear);
+  const no = L.act(p, 'trip'); if (no) { leave(no); return () => {}; } persist();
+  const cv = root.querySelector('canvas'), box = root.querySelector('.panel'), c = cv.getContext('2d'); let raf = 0, gone = false, W = 150, H = 200, bg, last = 0, far = 0, mode = 'walk', foe = null, foeX = 1.3, st = null, hp = [0, 0], hop = [0, 0], hit = [0, 0], out = [0, 0], find = null, wake = null, early = false;
+  const loot = { xp: 0, coins: 0, eggs: [], candy: 0, wins: 0 };
+  const wait = ms => new Promise(r => { wake = r; setTimeout(r, ms); }), alive = () => { if (gone) throw new Error('gone'); };
+  const bar = i => { const d = el('div'), o = el('i'), v = el('b'); v.style.width = hp[i] / st.f[i].hp * 100 + '%'; o.append(v); d.append(el('b', `${M[st.f[i].mon].n} Nv ${st.f[i].lv}`), o); return d; };
+  const bars = el('div', '', 'hp'), said = el('p'), row = el('div', '', 'pets'); said.setAttribute('role', 'status');
+  const paint = () => bars.replaceChildren(bar(0), bar(1)), tell = t => { said.textContent = t; };
+  const ask = nodes => new Promise(r => row.replaceChildren(...nodes(r)));
+
+  function size() { if (!cv.clientWidth) return; W = 150; H = Math.round(W * cv.clientHeight / cv.clientWidth); cv.width = W; cv.height = H; bg = el('canvas'); bg.width = W * 2; bg.height = H; const x = bg.getContext('2d'); S.backdrop(x, W, H, b); x.save(); x.translate(W * 2, 0); x.scale(-1, 1); const one = el('canvas'); one.width = W; one.height = H; S.backdrop(one.getContext('2d'), W, H, b); x.drawImage(one, 0, 0); x.restore(); } // the second half is a mirror, so the walk has no seam
+  function frame(now) {
+    raf = requestAnimationFrame(frame); if (!bg || cv.width !== W) size(); if (!bg) return; const dt = Math.min(50, now - (last || now)); last = now; if (mode === 'walk') far += dt * .03;
+    const off = Math.floor(far) % (W * 2), floor = Math.round(H * .84); c.drawImage(bg, -off, 0); c.drawImage(bg, W * 2 - off, 0);
+    const lift = (m, i) => m.fly ? 8 + S.bob(now, i) : 0, shake = i => now - hit[i] < 380 ? Math.sin(now / 18) * 3 : 0, shadow = x => { c.fillStyle = '#0003'; c.fillRect(Math.round(x - 10), floor - 2, 20, 4); };
+    if (find) { find.y += (find.to - find.y) * Math.min(1, dt / 160); S.icon(c, find.icon, Math.round(W * .32 + 12), Math.round(floor - find.y)); }
+    const x = W * (mode === 'walk' ? .32 : .28); if (!out[0]) { shadow(x); S.drawMon(c, me, now - hit[0] < 380 ? 'hurt' : now - hop[0] < 500 ? 'hop' : mode === 'walk' ? 'walk' : 'idle', now * .06, x + shake(0), floor - lift(me, 0)); }
+    if (foe) { const m = M[foe.mon]; foeX += (.74 - foeX) * Math.min(1, dt / 220); if (!out[1]) { shadow(foeX * W); S.drawMon(c, m, now - hit[1] < 380 ? 'hurt' : now - hop[1] < 500 ? 'hop' : 'idle', now * .06, foeX * W + shake(1), floor - lift(m, 1), true); } }
+  }
+
+  async function fight() {
+    foe = T.wild(p, b.type, data); foeX = 1.3; mode = 'fight'; out = [0, 0]; const rival = foe; snd.speak(foe.mon, M[foe.mon]);
+    st = T.begin(mine, T.fighter(foe, data)); hp = [...st.hp]; bars.hidden = false; paint(); tell(`¡Un ${M[foe.mon].n} salvaje!`); row.replaceChildren(); await wait(1100); alive();
+    while (st.winner < 0) {
+      tell('Elige qué hace.'); const k = await ask(ok => mine.moves.map(k => { const m = T.MOVES[k], e = btn(m.n, () => ok(k)); e.append(el('small', m.t ? kindOf(m) : m.text)); return e; })); alive(); row.querySelectorAll('button').forEach(e => { e.disabled = true; });
+      for (const e of T.round(st, [k, T.think(st, data)], data)) { tell(e.text); if (e.hit !== undefined) { hop[e.who] = performance.now(); hit[e.hit] = performance.now(); snd.beep(e.e > 1 ? 180 : 130, 130); } hp = e.hp; paint(); await wait(1150); alive(); }
+    }
+    if (st.winner) { out[0] = 1; foe = null; bars.hidden = true; const n = Math.round(T.prize(rival).xp / 3); loot.xp += n; T.gain(p, n, data); return false; } // losing teaches a little too
+    out[1] = 1; const w = T.prize(rival), s = save(); loot.wins++; loot.xp += w.xp; loot.coins += w.coins; s.coins = (s.coins || 0) + w.coins;
+    const g = T.gain(p, w.xp, data); let egg = false;
+    if (Math.random() < T.EGG_CHANCE && s.pets.filter(q => q.won && !q.born).length < T.MAX_EGGS) { const e = T.eggOf(rival, data, Date.now()); s.pets.push(e); loot.eggs.push(e.mon); egg = true; }
+    persist(true); snd.beep(700, 90); setTimeout(() => snd.beep(1040, 160), 110); tell(`¡Has ganado! ${w.xp} de experiencia y ${w.coins} monedas.`); row.replaceChildren(); await wait(1700); alive();
+    if (egg) { find = { icon: 'egg', y: 0, to: 26 }; tell(`${M[rival.mon].n} te regala un huevo de ${M[rival.base].n}.`); await wait(2000); alive(); find = null; }
+    if (g.up) { Object.assign(mine, T.fighter(p, data, s.gear)); tell(levelled(g, M[p.mon].n, p.lv)); await wait(1900); alive(); }
+    foe = null; bars.hidden = true; return true;
+  }
+
+  function end(lost) {
+    mode = 'end'; bars.hidden = true; persist(true); const list = [`Combates ganados: ${loot.wins}`, `Experiencia: ${loot.xp}`, `Monedas: ${loot.coins}`]; if (loot.candy) list.push(`Dulces de fuerza: ${loot.candy}`); list.push(loot.eggs.length ? `Huevos: ${loot.eggs.map(i => M[i].n).join(', ')}` : 'Huevos: ninguno');
+    const u = el('ul'); u.append(...list.map(t => el('li', t))); if (loot.eggs.length) u.append(el('li', 'Los huevos te esperan en el menú, en «Tus Pokémon».'));
+    tell(lost ? `${M[p.mon].n} no puede más y vuelve a casa.` : `${M[p.mon].n} vuelve a casa cansado.`); row.replaceChildren(); box.append(u, btn('Volver a casa', () => leave('Está agotado. Ponlo a dormir.'), 'go'));
+  }
+  (async () => {
+    box.replaceChildren(el('h1', b.name), bars, said, row); bars.hidden = true; raf = requestAnimationFrame(frame);
+    for (let i = 0; i < FIGHTS; i++) {
+      mode = 'walk'; tell(`Explorando ${b.name}…`); row.replaceChildren(btn('Volver a casa', () => { mode = 'end'; early = true; wake?.(); })); await wait(1900 + Math.random() * 1400); alive(); if (early) break;
+      if (Math.random() < .6) { const s = save(), sweet = Math.random() < .18, n = 5 + Math.floor(Math.random() * 11); if (sweet) { s.candy = (s.candy || 0) + 1; loot.candy++; } else { s.coins = (s.coins || 0) + n; loot.coins += n; } persist(); find = { icon: sweet ? 'candy' : 'coin', y: 0, to: 30 }; snd.beep(1200, 70); tell(sweet ? '¡Ha encontrado un dulce de fuerza!' : `¡Ha encontrado ${n} monedas!`); await wait(1500); find = null; alive(); if (early) break; }
+      if (!await fight()) return end(true);
+    }
+    end(false);
+  })().catch(e => { if (!gone) { console.warn(e); leave(''); } });
+  return () => { gone = true; cancelAnimationFrame(raf); wake?.(); };
+}
