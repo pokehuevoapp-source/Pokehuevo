@@ -18,7 +18,7 @@ export function drawMon(c, m, anim, tick, x, y, flip) {
   c.restore(); return a;
 }
 /** Colours of an egg: its biome's, or the creator's own for the gift. */
-export const eggLook = (p, b) => p.special ? { far: '#ffcf33', shell: '#eef7ff', shade: '#8ecbf0' } : b;
+export const eggLook = (p, b) => p.special ? { far: '#ffcf33', shell: '#eef7ff', shade: '#8ecbf0' } : p.year ? { far: '#7b4fb5', shell: '#e4f5b8', shade: '#a5cf62' } : b;
 export function drawEgg(c, x, y, b, tilt = 0, crack = 0) {
   c.save(); c.translate(Math.round(x + tilt * 18), y); // shift, not rotate: keeps pixels whole
   for (let j = 0; j < 30; j++) {

@@ -47,6 +47,17 @@ export function gift(save, data, now, rnd = Math.random) {
   const m = data.mons[GIFT], e = newEgg(data, m.t[0], now, rnd); e.mon = GIFT; e.shiny = e.shiny && !!m.sh; e.won = e.special = true; save.pets.push(e); return true;
 }
 
+export const VISITOR = 225;
+/** New Year 2027, by the phone's own clock: from midnight on 1 January to the end of the 6th. */
+export const YEAR = [new Date(2027, 0, 1).getTime(), new Date(2027, 0, 7).getTime()];
+/** One visit for each player, once they raise a Pokémon. `test` opens it at any time. */
+export const yearOpen = (save, now, test = false) => save.pets.some(p => p.born) && (test || !save.year && now >= YEAR[0] && now < YEAR[1]);
+/** The chosen egg: exactly that Pokémon. It waits in the list and does not use up an adoption. */
+export function yearEgg(save, data, type, mon, now, test = false, rnd = Math.random) {
+  if (!yearOpen(save, now, test) || !eggPool(data, type).includes(mon)) return null;
+  const e = newEgg(data, type, now, rnd); e.mon = mon; e.shiny = e.shiny && !!data.mons[mon].sh; e.won = e.year = true; save.pets.push(e); if (!test) save.year = 2027; return e;
+}
+
 /** Saves from before the Training Update: older stages start at a higher level. */
 export function upgrade(p) { p.train ??= 60; p.lv ??= 1 + 9 * (p.stage || 0); p.xp ??= 0; return p; }
 

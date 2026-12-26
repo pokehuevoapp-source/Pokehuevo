@@ -40,7 +40,7 @@ export const levelled = (g, name, lv) => g.up ? `¡${name} sube al nivel ${lv}!`
 export function news({ box, leave }) {
   const gift = ['egg', 'Huevo del creador', 'Un regalo: un huevo celeste y amarillo con su Pokémon favorito. Te espera en el menú, en «Tus Pokémon».'];
   const row = (i, t, d) => { const c = el('div', '', 'item'), x = el('div'); x.append(el('b', t), el('small', d)); c.append(pic(i), x); return c; };
-  box.replaceChildren(el('h1', 'Training Update'),  row('gym', 'Gimnasio', 'Pesas, cinta y saco. Mira sus ganas de entrenar.'), row('trip', 'Explorar', 'Camina por un bioma al azar, combate y sube de nivel.'), row('egg', 'Huevos de rivales', 'Si ganas, la mitad de las veces te llevas un huevo de su especie. Te espera en el menú.'),
+  box.replaceChildren(el('h1', 'Novedades'), row('star', 'Año Nuevo', 'Del 1 al 6 de enero de 2027 hay una visita con doce huevos: elige el Pokémon que quieras.'), el('h1', 'Training Update'),  row('gym', 'Gimnasio', 'Pesas, cinta y saco. Mira sus ganas de entrenar.'), row('trip', 'Explorar', 'Camina por un bioma al azar, combate y sube de nivel.'), row('egg', 'Huevos de rivales', 'Si ganas, la mitad de las veces te llevas un huevo de su especie. Te espera en el menú.'),
     row('coin', 'Tienda', 'Gasta las monedas que encuentres en dulces y equipo.'), row('sleep', 'Dormir', 'Descansa en una hora como mucho. En Android, también en una esquina de la pantalla.'),
     row('moves', '58 ataques', 'Aprende más al subir de nivel y elige cuáles lleva.'), row(...gift), btn('¡Vamos!', () => leave(), 'go'));
 }
@@ -100,4 +100,40 @@ export function trip({ data, root, save, pet, persist, leave }) {
     end(false);
   })().catch(e => { if (!gone) { console.warn(e); leave(''); } });
   return () => { gone = true; cancelAnimationFrame(raf); wake?.(); };
+}
+
+/* ---------- New Year: the visitor brings twelve eggs, one for each chime ---------- */
+const EGG12 = { year: true };
+/** Plays the visit. `next` runs when an egg is touched, `leave` when the player puts it off. Returns a function that stops it. */
+export function year({ data, root, next, leave }) {
+  const cv = root.querySelector('canvas'), box = root.querySelector('.panel'), c = cv.getContext('2d'), bird = data.mons[L.VISITOR], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf = 0, t0 = 0, H = 200, bg, n = 0, gone = false; const W = 120, STEP = still ? 60 : 620, sky = { name: 'año nuevo', scene: 'city', sky: '#2a2458', far: '#1c1840', ground: '#e8f1fb', spark: '#fff' };
+  const said = el('p', 'Suenan las doce…'), row = el('div'); said.setAttribute('role', 'status');
+  const at = i => [18 + (i % 4) * 28, H - 89 + Math.floor(i / 4) * 36], pick = () => { if (n < 12 || gone) return; stop(); snd.beep(990, 160); next(); };
+  const stop = () => { gone = true; cancelAnimationFrame(raf); cv.onpointerdown = null; root.classList.remove('tall'); };
+  function drop() {
+    n++; snd.beep(n < 12 ? 660 : 990, 260); said.textContent = n < 12 ? `Campanada ${n}…` : '¡Feliz 2027! Doce huevos, uno para ti. Toca el que quieras.';
+    if (n === 12) { snd.speak(L.VISITOR, bird); row.append(btn('Coger un huevo', pick, 'go')); }
+  }
+  function frame(now) {
+    raf = requestAnimationFrame(frame); if (!cv.clientWidth) return; const h = Math.round(W * cv.clientHeight / cv.clientWidth);
+    if (!bg || H !== h || cv.width !== W) { H = h; cv.width = W; cv.height = H; bg = el('canvas'); bg.width = W; bg.height = H; S.backdrop(bg.getContext('2d'), W, H, sky); }
+    t0 ||= now; const t = now - t0 - 700; c.drawImage(bg, 0, 0); if (n < 12 && t > n * STEP) drop();
+    const r = S.rnd(31); for (let i = 0; i < 26; i++) { const x = r() * W, y = (r() * H + (still ? 0 : now * (.006 + r() * .012))) % H; c.fillStyle = '#ffffffcc'; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
+    if (n === 12 && !still) for (let k = 0; k < 3; k++) { const q = (now / 1500 + k / 3) % 1, x = 22 + ((k * 41 + Math.floor(now / 1500 + k / 3) * 29) % 78), y = 14 + (k * 13) % 26; c.fillStyle = ['#ffd23f', '#ff7fb8', '#8ecbf0'][k]; for (let a = 0; a < 10; a++) c.fillRect(Math.round(x + Math.cos(a * Math.PI / 5) * q * 13), Math.round(y + Math.sin(a * Math.PI / 5) * q * 13), q < .8 ? 2 : 1, q < .8 ? 2 : 1); }
+    for (let i = 0; i < n; i++) { const [x, y] = at(i), age = Math.max(0, t - i * STEP), k = Math.min(1, age / 300); S.drawEgg(c, x, Math.round(y - (1 - k * k) * 30), S.eggLook(EGG12), n === 12 && Math.floor(now / 500) % 12 === i ? Math.sin(now / 40) * .06 : 0); }
+    // the visitor flies over each egg as it lets go of it, then away
+    const f = Math.max(0, t / STEP), i = Math.min(11, Math.floor(f)), a = at(i), b = i < 11 ? at(i + 1) : [W + 50, 10], q = f < 11 ? f - i : Math.min(1, (f - 11) / 3), x0 = f <= 0 ? (t + 700) / 700 * at(0)[0] - 30 * (1 - (t + 700) / 700) : a[0] + (b[0] - a[0]) * q, y0 = f <= 0 ? at(0)[1] : a[1] + (b[1] - a[1]) * q;
+    if (q < 1 && !still) S.drawMon(c, bird, 'walk', now * .06, x0, y0 - 30 + Math.sin(now / 160) * 2, i < 11 && at(i + 1)[0] < a[0]);
+  }
+  root.classList.add('tall'); cv.onpointerdown = pick; box.replaceChildren(el('h1', 'Noche de Año Nuevo'), said, row, btn('Ahora no', () => { stop(); leave(); })); raf = requestAnimationFrame(frame); return stop;
+}
+
+/** After touching an egg: the biome, and then any Pokémon of its type. */
+export function yearPick({ data, box, save, persist, leave }, test) {
+  const again = f => { f(); box.parentNode.scrollTop = 0; };
+  const biomes = () => box.replaceChildren(el('h1', '¿De qué bioma?'), el('p', 'Después eliges el Pokémon que quieras de ese tipo.'), (() => { const g = el('div', '', 'pets'); g.append(...L.BIOMES.map(b => { const e = btn('', () => again(() => list(b))), k = el('canvas', '', 'px scenic'); k.width = 60; k.height = 40; S.backdrop(k.getContext('2d'), 60, 40, b); e.append(k, el('b', b.name), el('small', b.label)); return e; })); return g; })(), btn('Ahora no', () => leave('later')));
+  const list = b => { const g = el('div', '', 'pets three'); g.append(...L.eggPool(data, b.type).map(id => { const m = data.mons[id], e = btn('', () => again(() => sure(b, id))), k = el('canvas', '', 'px'); k.width = k.height = 48; const look = S.look(m, false), im = S.sheet(m.f), go = () => S.drawMon(k.getContext('2d'), look, 'idle', 0, 24, 46); if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go); e.append(k, m.n); return e; })); box.replaceChildren(el('h1', b.name), el('p', `Elige el que quieras. De tu huevo nacerá ese Pokémon.`), btn('Otro bioma', () => again(biomes)), g); };
+  const sure = (b, id) => { const k = el('canvas', '', 'px'); k.width = k.height = 48; k.style.cssText = 'width:192px;height:192px;margin:auto'; S.drawEgg(k.getContext('2d'), 24, 42, S.eggLook(EGG12)); box.replaceChildren(el('h1', `¿${data.mons[id].n}?`), k, el('p', 'Solo puedes elegir una vez.'), btn('¡Este!', () => { const e = L.yearEgg(save(), data, b.type, id, Date.now(), test); if (e) { save().active = e.id; persist(true); } leave(e ? 'done' : 'later'); }, 'go'), btn('Volver', () => again(() => list(b)))); };
+  biomes();
 }

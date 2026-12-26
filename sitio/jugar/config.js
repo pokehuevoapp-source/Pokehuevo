@@ -8,5 +8,7 @@ export const SITE_URL = 'https://descargar.pokehuevo-app.workers.dev/jugar/';
 // Friends, visits, trades and battles. Ready but switched off: to open it, publish reglas-online.txt in Firestore,
 // set this to true, raise the version and rebuild the app and the page.
 export const ONLINE = false;
+// Only for test builds: the New Year event is always open and never counts as used.
+export const TEST_YEAR = false;
 // Where friends download the Android app.
 export const APK_URL = '../pokehuevo.apk';
