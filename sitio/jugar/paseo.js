@@ -17,10 +17,31 @@ export function paseo(root, { mon, food = 70, energy = 80, asleep = false, top =
   isla.innerHTML = '<div class="bar"><canvas></canvas><span></span><i title="Comida"><b></b></i></div><div class="row"></div>';
   const face = isla.querySelector('.bar canvas'), label = isla.querySelector('span'), meter = isla.querySelector('b'), row = isla.querySelector('.row');
   let PW, PH, last = 0, open = 0, iw = 122, ih = 34, held = null, anim = '', until = 0, wish = '', wishEnd = 0, next = 0, walk = 0, dead = false, now = 0;
+  let wall = 0, leaps = 0, climbTo = 0, rest = 0, leap = null, climbing = false; // climbers: -1 on the left edge, 1 on the right one
+  const LEAP = 650, side = () => K * Math.max(...['idle', 'walk'].flatMap(k => mon.a[k].slice(1, 3))), letGo = () => { wall = 0; leap = null; };
+  const grab = to => { wall = to; leaps = 1 + Math.floor(Math.random() * 3); climbTo = H() * (.3 + Math.random() * .4); rest = 0; };
+  /** One step up or down the wall, or of the leap to the other one. False when the pet is on the ground. Same as climb() in PetService.java. */
+  function climb(dt, w, h, half) {
+    const box = side(), max = Math.max(0, h - box - top - 50); climbing = false;
+    if (leap) {
+      const k = Math.min(1, (now - leap.at) / LEAP), end = o.dir > 0 ? w - half : half;
+      o.x = (leap.x + (end - leap.x) * k) / w; o.y = Math.min(max, leap.y + (leap.to - leap.y) * k + 4 * k * (1 - k) * 70); climbing = true;
+      if (k >= 1) { leap = null; wall = o.dir; rest = now + 500; climbTo = leaps > 0 ? h * (.3 + Math.random() * .4) : 0; }
+      return true;
+    }
+    if (!wall) return false;
+    o.x = (wall > 0 ? w - box / 2 : box / 2) / w; o.y = Math.min(max, o.y); climbTo = Math.min(max, climbTo);
+    if (now < rest) return true;
+    const d = climbTo - o.y, s = dt * .055;
+    if (Math.abs(d) > s) { climbing = true; o.y += Math.sign(d) * s; if (Math.abs(climbTo - o.y) <= s && climbTo > 0) { o.y = climbTo; rest = now + 400 + Math.random() * 1400; } return true; }
+    o.dir = -wall;
+    if (climbTo <= 0) { wall = 0; o.y = 0; walk = now + 2500; return false; }
+    leaps--; leap = { x: o.dir > 0 ? half : w - half, y: o.y, to: Math.max(o.y * .75, h * .12), at: now }; wall = 0; return true;
+  }
   const o = { x: .2, y: 0, dir: 1 }, it = { kind: '', x: 0, y: 0, vx: 0, vy: 0, go: false, carry: 0, idle: 0 };
   const W = () => root.clientWidth, H = () => root.clientHeight - bottom;
   function setMon(m) {
-    mon = m; const a = Object.values(m.a); PW = Math.max(...a.map(v => v[1])); PH = Math.max(...a.map(v => v[2])); pc.width = PW; pc.height = PH; pc.style.width = PW * K + 'px'; pc.style.height = PH * K + 'px';
+    mon = m; letGo(); const a = Object.values(m.a); PW = Math.max(...a.map(v => v[1])); PH = Math.max(...a.map(v => v[2])); pc.width = PW; pc.height = PH; pc.style.width = PW * K + 'px'; pc.style.height = PH * K + 'px';
     const i = m.a.idle; face.width = i[1]; face.height = i[2]; const im = S.sheet(m.f), go = () => S.drawMon(face.getContext('2d'), m, 'idle', 0, i[1] / 2, i[2]); im.complete && im.naturalWidth ? go() : im.addEventListener('load', go); pet.setAttribute('aria-label', m.n + ' de paseo');
   }
   setMon(mon);
@@ -48,7 +69,7 @@ export function paseo(root, { mon, food = 70, energy = 80, asleep = false, top =
     e.onpointermove = q => { const v = p(q); if (Math.hypot(v[0] - s[0], v[1] - s[1]) > 7) moved = true; tr.push([...v, now]); if (tr.length > 6) tr.shift(); if (moved) move(...v); };
     e.onpointerup = e.onpointercancel = () => { e.onpointermove = e.onpointerup = e.onpointercancel = null; const a = tr[0], z = tr.at(-1), t = Math.max(16, z[2] - a[2]); end(moved, (z[0] - a[0]) / t, (z[1] - a[1]) / t); };
   }; };
-  drag(pet, () => {}, (x, y) => { held = 'pet'; o.x = x / W(); o.y = Math.max(0, y - PH * K / 2); }, moved => { held = null; o.tx = undefined; if (!moved && !asleep) done(wish === 'food' ? 'feed' : 'pet'); });
+  drag(pet, () => {}, (x, y) => { held = 'pet'; o.x = x / W(); o.y = Math.max(0, y - PH * K / 2); }, moved => { held = null; o.tx = undefined; if (moved && mon.climb && !asleep && !wish) { const e = PW * K / 2 + 12, x = o.x * W(); if (x < e || x > W() - e) grab(x < e ? -1 : 1); } if (!moved && !asleep) done(wish === 'food' ? 'feed' : 'pet'); });
   drag(item, () => { held = 'item'; it.go = false; it.carry = 0; }, (x, y) => { it.x = x; it.y = Math.max(0, y - 15); }, (moved, vx, vy) => {
     held = null; it.go = true; it.idle = now; const m = v => Math.max(-1.5, Math.min(1.5, v));
     if (moved) { it.vx = m(vx); it.vy = m(vy); } else { it.vx = (Math.random() < .5 ? -1 : 1) * .35; it.vy = .9; }
@@ -74,6 +95,7 @@ export function paseo(root, { mon, food = 70, energy = 80, asleep = false, top =
       }
     }
     let moving = false; const chase = it.kind && it.go && !it.carry && held !== 'item' && held !== 'pet';
+    if (asleep || chase || held === 'pet' || wish) letGo();
     if (held === 'pet') { /* follows the finger */ }
     else if (asleep) o.y = Math.max(0, o.y - dt * .5);
     else if (chase) {
@@ -83,20 +105,22 @@ export function paseo(root, { mon, food = 70, energy = 80, asleep = false, top =
       moving = true; o.tx = undefined;
       if (Math.abs(dx) < 24 && Math.abs(it.y - o.y) < ph * .85) { if (it.kind === 'feed') { it.kind = ''; done('feed'); } else it.carry = now + 420; }
     } else if (mon.fly) moving = S.glide(o, now, dt, w, h * high, 62) && now > until;
+    else if (mon.climb && climb(dt, w, h, half)) moving = climbing;
     else {
       o.y = Math.max(0, o.y - dt * .5);
-      if (now < walk) { moving = true; o.x += o.dir * dt * .045 / w; } else if (Math.random() < dt / 3200) { walk = now + 1200 + Math.random() * 3200; o.dir = Math.random() < .5 ? -1 : 1; }
-      if (o.x * w < half || o.x * w > w - half) { o.dir = o.x < .5 ? 1 : -1; o.x = Math.max(half / w, Math.min(1 - half / w, o.x)); }
+      if (now < walk) { moving = true; o.x += o.dir * dt * .045 / w; } else if (Math.random() < dt / 3200) { walk = now + (mon.climb && Math.random() < .6 ? 15000 : 1200 + Math.random() * 3200); o.dir = Math.random() < .5 ? -1 : 1; }
+      if (o.x * w < half || o.x * w > w - half) { if (mon.climb && now < walk && !wish) grab(o.x < .5 ? -1 : 1); o.dir = o.x < .5 ? 1 : -1; o.x = Math.max(half / w, Math.min(1 - half / w, o.x)); }
     }
-    const name = asleep && held !== 'pet' ? 'sleep' : held === 'pet' && mon.a.hurt ? 'hurt' : now < until ? anim : moving ? 'walk' : 'idle';
-    c.clearRect(0, 0, PW, PH); S.drawMon(c, mon, name, now * .06, PW / 2, PH, name === 'walk' && o.dir < 0);
+    const name = asleep && held !== 'pet' ? 'sleep' : held === 'pet' && mon.a.hurt ? 'hurt' : now < until && !wall && !leap ? anim : moving ? 'walk' : 'idle';
+    c.clearRect(0, 0, PW, PH); S.drawMon(c, mon, name, now * .06, PW / 2, PH, wall ? (climbTo < o.y ? -wall : wall) < 0 : name === 'walk' && o.dir < 0);
     const y = o.y + (mon.fly && !asleep && held !== 'pet' ? 3 + Math.sin(now / 430) * 3 : 0), px = o.x * w;
-    pet.style.transform = `translate(${px - PW * K / 2}px,${h - y - ph}px)`;
+    // on a wall the feet, at the bottom centre of the picture, go to the edge
+    pet.style.transformOrigin = '50% 100%'; pet.style.transform = wall ? `translate(${(wall > 0 ? w : 0) - PW * K / 2}px,${h - y - side() / 2 - ph}px) rotate(${wall * -90}deg)` : `translate(${px - PW * K / 2}px,${h - y - ph}px)`;
     item.hidden = !it.kind; if (it.kind) item.style.transform = `translate(${it.x - 15}px,${h - it.y - 30}px) rotate(${it.kind === 'ball' ? it.x * 3 : 0}deg)`;
     const zz = asleep && 'z'.repeat(1 + Math.floor(now / 600) % 3); sayEl.hidden = !(wish || zz) || held === 'pet'; if (!sayEl.hidden) { sayEl.textContent = zz || ASK[wish][0]; const sw = sayEl.offsetWidth; sayEl.style.transform = `translate(${Math.max(4, Math.min(w - sw - 4, px - sw / 2))}px,${Math.max(top + 44, h - y - ph - 34)}px)`; }
     if (now > toldEnd) told = ''; const tw = open ? Math.min(350, w - 20) : wish || told ? 250 : 122, th = open ? 108 : 34, e = 1 - Math.exp(-dt / 70); iw += (tw - iw) * e; ih += (th - ih) * e;
     isla.style.width = iw + 'px'; isla.style.height = ih + 'px'; isla.style.borderRadius = Math.min(26, ih / 2) + 'px'; isla.style.transform = `translate(${w / 2 - iw / 2}px,${top}px)`;
     row.style.visibility = open ? 'visible' : 'hidden'; row.style.opacity = Math.max(0, (ih - 70) / 38); label.textContent = open ? mon.n : told ? told : wish ? `${mon.n} ${ASK[wish][1]}` : ''; meter.style.width = food + '%';
   }
-  return { step, setMon, state: () => ({ x: o.x * W(), y: o.y, ph: PH * K, wish, item: { ...it }, food, energy, asleep, open }), nap, ask: k => { wish = k; wishEnd = now + 25000; }, place: (x, y) => { o.x = x; o.y = y; o.tx = undefined; }, aim: (x, y) => { o.tx = x; o.ty = y; o.rest = 0; o.v ||= 0; }, stop() { dead = true; for (const e of [pet, item, sayEl, isla]) e.remove(); } };
+  return { step, setMon, state: () => ({ x: o.x * W(), y: o.y, ph: PH * K, wish, item: { ...it }, food, energy, asleep, open, wall, leaping: !!leap }), nap, ask: k => { wish = k; wishEnd = now + 25000; }, place: (x, y) => { o.x = x; o.y = y; o.tx = undefined; }, aim: (x, y) => { o.tx = x; o.ty = y; o.rest = 0; o.v ||= 0; }, stop() { dead = true; for (const e of [pet, item, sayEl, isla]) e.remove(); } };
 }

@@ -221,7 +221,7 @@ function syncOverlay() {
 }
 function startOverlay() {
   const p = pet(), m = S.look(data.mons[p.mon], p.shiny), b = biome(p.biome);
-  native.startPet(JSON.stringify({ name: m.n, sheet: `sprites/${m.f}.png`, anims: m.a, food: p.food, energy: p.energy, asleep: !!p.asleep, t: p.t, fly: !!m.fly, voice: snd.packed(p.mon, data.mons[p.mon]), color: b.far }));
+  native.startPet(JSON.stringify({ name: m.n, sheet: `sprites/${m.f}.png`, anims: m.a, food: p.food, energy: p.energy, asleep: !!p.asleep, t: p.t, fly: !!m.fly, climb: !!m.climb, voice: snd.packed(p.mon, data.mons[p.mon]), color: b.far }));
 }
 function pullEvents() {
   if (!native) return; const p = pet(), ev = JSON.parse(native.takeEvents() || '[]');
