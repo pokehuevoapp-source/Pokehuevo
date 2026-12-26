@@ -12,7 +12,7 @@ const native = window.Android; // present only inside the Android app
 const KEY = 'pokehuevo';
 const data = await (await fetch('data.json')).json();
 const NEWS = '1.11'; // the version whose news page was last read
-const blank = () => ({ v: 1, uid: '', device: '', pets: [], active: '', updated: 0, coins: 0, candy: 0, gear: {}, news: NEWS });
+const blank = () => ({ v: 1, uid: '', device: '', pets: [], active: '', updated: 0, coins: 0, candy: 0, vita: 0, gear: {}, news: NEWS });
 let save = blank(), user = null, guest = false;
 /** Fills in what older saves do not have. Without `news` it was made before the Training Update. */
 const modern = s => { const o = { ...blank(), news: s.pets?.length ? '' : NEWS, ...s }; o.pets.forEach(L.upgrade); return o; };
@@ -330,7 +330,7 @@ async function onUser(u) {
   else if (remote) { // guest progress joins the account instead of replacing it
     const ids = new Set(remote.pets.map(p => p.id));
     remote = modern(remote); const gear = { ...save.gear }; for (const [k, v] of Object.entries(remote.gear)) gear[k] = Math.max(v, gear[k] || 0);
-    save = { ...remote, best: { ...save.best, ...remote.best }, coins: remote.coins + save.coins, candy: remote.candy + save.candy, gear, device: save.device, pets: [...remote.pets, ...save.pets.filter(p => !ids.has(p.id) && !(p.special && remote.gift) && !(p.year && remote.year))] };
+    save = { ...remote, best: { ...save.best, ...remote.best }, coins: remote.coins + save.coins, candy: remote.candy + save.candy, vita: remote.vita + save.vita, gear, device: save.device, pets: [...remote.pets, ...save.pets.filter(p => !ids.has(p.id) && !(p.special && remote.gift) && !(p.year && remote.year))] };
   }
   const same = save.uid === u.uid; save.uid = u.uid; user = u; sent = remote?.updated || 0;
   if (same) { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* no storage */ } upload(!remote); } else persist(true);

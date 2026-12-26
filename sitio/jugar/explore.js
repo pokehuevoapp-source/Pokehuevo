@@ -26,12 +26,16 @@ export function moves({ data, box, pet, persist, leave }) {
 
 export function shop({ data, box, save, pet, persist, leave }, note = '') {
   const s = save(), p = pet(), again = t => shop({ data, box, save, pet, persist, leave }, t);
-  const card = (icon, name, text, ...b) => { const c = el('div', '', 'item'), d = el('div'); d.append(el('b', name), el('small', text)); c.append(pic(icon), d, ...b); return c; };
+  const card = (icon, name, text, ...b) => { const c = el('div', '', 'item'), d = el('div'); d.append(el('b', name), el('small', text)); c.append(secret(pic(icon), icon, name), d, ...b); return c; };
+  // hidden, for testing: three quick taps on a treat's picture give one for free
+  const secret = (k, what, name) => { let n = 0, last = 0; if (T.TREATS[what]) k.onclick = e => { n = e.timeStamp - last < 700 ? n + 1 : 1; last = e.timeStamp; if (n < 3) return; s[what] = (s[what] || 0) + 1; snd.beep(1200, 90); persist(); again(`+1 ${name}`); }; return k; };
   const pay = (what, cost, name) => { const b = btn(String(cost), () => { const no = T.buy(s, what); if (!no) { snd.beep(880, 90); persist(); } again(no || `Has comprado: ${name}.`); }, 'pay'); b.prepend(pic('coin', 20)); b.setAttribute('aria-label', `Comprar ${name} por ${cost} monedas`); b.disabled = (s.coins || 0) < cost; return b; };
   const purse = el('p', '', 'purse'); purse.append(pic('coin', 26), el('b', String(s.coins || 0)));
   const give = btn(`Dar (${s.candy || 0})`, () => { s.candy--; const n = T.candyXp(p), g = T.gain(p, n, data); snd.speak(p.mon, data.mons[p.mon]); persist(); again(levelled(g, data.mons[p.mon].n, p.lv) || `${data.mons[p.mon].n} gana ${n} de experiencia.`); }); give.disabled = !s.candy || !p.born || p.lv >= T.TOP;
+  const cure = btn(`Dar (${s.vita || 0})`, () => { const no = T.vitamin(s, p); if (!no) { snd.speak(p.mon, data.mons[p.mon]); persist(); } again(no || `${data.mons[p.mon].n} ya no está cansado.`); }); cure.disabled = !s.vita || !p.born;
   const msg = el('p', note || 'Las monedas se encuentran explorando.'); msg.setAttribute('role', 'status');
-  box.replaceChildren(el('h1', 'Tienda'), purse, msg, card('candy', 'Dulce de fuerza', 'Da experiencia', pay('candy', T.CANDY, 'Dulce de fuerza'), give),
+  box.replaceChildren(el('h1', 'Tienda'), purse, msg, card('candy', 'Dulce de fuerza', 'Da experiencia', pay('candy', T.TREATS.candy, 'Dulce de fuerza'), give),
+    card('vita', 'Vitamina revitalizante', 'Quita el cansancio', pay('vita', T.TREATS.vita, 'Vitamina revitalizante'), cure),
     ...T.GEAR.map(([id, n, t]) => { const lv = s.gear?.[id] || 0; return card(id, n, `${t}. Nivel ${lv} de ${T.GEAR_MAX}`, ...(lv < T.GEAR_MAX ? [pay(id, T.price(lv), n)] : [])); }),
     el('p', 'El equipo sirve para todos tus Pokémon.'), btn('Volver', () => leave(), 'go'));
 }
@@ -40,7 +44,7 @@ export const levelled = (g, name, lv) => g.up ? `¡${name} sube al nivel ${lv}!`
 export function news({ box, leave }) {
   const gift = ['egg', 'Huevo del creador', 'Un regalo: un huevo celeste y amarillo con su Pokémon favorito. Te espera en el menú, en «Tus Pokémon».'];
   const row = (i, t, d) => { const c = el('div', '', 'item'), x = el('div'); x.append(el('b', t), el('small', d)); c.append(pic(i), x); return c; };
-  box.replaceChildren(el('h1', 'Novedades'), row('star', 'Año Nuevo', 'Del 1 al 6 de enero de 2027 hay una visita con doce huevos: elige el Pokémon que quieras y nacerá shiny, al 100 %.'), el('h1', 'Training Update'),  row('gym', 'Gimnasio', 'Pesas, cinta y saco. Mira sus ganas de entrenar.'), row('trip', 'Explorar', 'Camina por un bioma al azar, combate y sube de nivel.'), row('egg', 'Huevos de rivales', 'Si ganas, la mitad de las veces te llevas un huevo de su especie. Te espera en el menú.'),
+  box.replaceChildren(el('h1', 'Novedades'), row('star', 'Año Nuevo', 'Del 1 al 6 de enero de 2027 hay una visita con doce huevos: elige el Pokémon que quieras y nacerá shiny, al 100 %.'), row('vita', 'Vitamina revitalizante', 'Nueva en la tienda: quita el cansancio al momento. Cuesta 50 monedas.'), el('h1', 'Training Update'),  row('gym', 'Gimnasio', 'Pesas, cinta y saco. Mira sus ganas de entrenar.'), row('trip', 'Explorar', 'Camina por un bioma al azar, combate y sube de nivel.'), row('egg', 'Huevos de rivales', 'Si ganas, la mitad de las veces te llevas un huevo de su especie. Te espera en el menú.'),
     row('coin', 'Tienda', 'Gasta las monedas que encuentres en dulces y equipo.'), row('sleep', 'Dormir', 'Descansa en una hora como mucho. En Android, también en una esquina de la pantalla.'),
     row('moves', '58 ataques', 'Aprende más al subir de nivel y elige cuáles lleva.'), row(...gift), btn('¡Vamos!', () => leave(), 'go'));
 }

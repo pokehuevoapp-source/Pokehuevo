@@ -57,15 +57,20 @@ export function gain(p, n, data) {
 }
 
 export const GEAR = [['glove', 'Guantes de goma', 'Más ataque'], ['vest', 'Peto de lata', 'Más defensa'], ['boots', 'Botas ligeras', 'Más velocidad']];
-export const CANDY = 50, GEAR_MAX = 3;
+export const TREATS = { candy: 50, vita: 50 }, GEAR_MAX = 3; // treats are used up, gear stays
 export const price = lv => 80 * (lv + 1);
 export function buy(save, what) {
-  const lv = save.gear?.[what] || 0, cost = what === 'candy' ? CANDY : price(lv);
-  if (what !== 'candy' && lv >= GEAR_MAX) return 'Ya lo tienes al máximo';
+  const lv = save.gear?.[what] || 0, cost = TREATS[what] || price(lv);
+  if (!TREATS[what] && lv >= GEAR_MAX) return 'Ya lo tienes al máximo';
   if ((save.coins || 0) < cost) return 'No tienes monedas suficientes';
   save.coins -= cost;
-  if (what === 'candy') save.candy = (save.candy || 0) + 1; else save.gear = { ...save.gear, [what]: lv + 1 };
+  if (TREATS[what]) save[what] = (save[what] || 0) + 1; else save.gear = { ...save.gear, [what]: lv + 1 };
   return '';
+}
+/** The vitamin takes the tiredness away at once and wakes the Pokémon up. Returns '' or why it was not used. */
+export function vitamin(save, p) {
+  if (!save.vita) return 'No te quedan vitaminas'; if (p.energy > 90) return 'No está cansado';
+  save.vita--; p.energy = 100; p.asleep = false; return '';
 }
 export const candyXp = p => 30 + p.lv * 8;
 
