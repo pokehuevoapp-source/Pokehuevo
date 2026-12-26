@@ -52,10 +52,12 @@ export const VISITOR = 225;
 export const YEAR = [new Date(2027, 0, 1).getTime(), new Date(2027, 0, 7).getTime()];
 /** One visit for each player, once they raise a Pokémon. `test` opens it at any time. */
 export const yearOpen = (save, now, test = false) => save.pets.some(p => p.born) && (test || !save.year && now >= YEAR[0] && now < YEAR[1]);
-/** The chosen egg: exactly that Pokémon. It waits in the list and does not use up an adoption. */
+/** What the visitor offers: only lines with shiny sprites, because the gift is always shiny. */
+export const yearPool = (data, type) => eggPool(data, type).filter(id => data.mons[id].sh);
+/** The chosen egg: exactly that Pokémon, always shiny. It waits in the list and does not use up an adoption. */
 export function yearEgg(save, data, type, mon, now, test = false, rnd = Math.random) {
-  if (!yearOpen(save, now, test) || !eggPool(data, type).includes(mon)) return null;
-  const e = newEgg(data, type, now, rnd); e.mon = mon; e.shiny = e.shiny && !!data.mons[mon].sh; e.won = e.year = true; save.pets.push(e); if (!test) save.year = 2027; return e;
+  if (!yearOpen(save, now, test) || !yearPool(data, type).includes(mon)) return null;
+  const e = newEgg(data, type, now, rnd); e.mon = mon; e.shiny = e.won = e.year = true; save.pets.push(e); if (!test) save.year = 2027; return e;
 }
 
 /** Saves from before the Training Update: older stages start at a higher level. */
