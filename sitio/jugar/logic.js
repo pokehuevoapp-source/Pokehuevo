@@ -39,6 +39,14 @@ export function newEgg(data, type, now, rnd = Math.random, fav = 0) {
     born: 0, egg: 0, t: now, food: 80, mood: 80, clean: 100, energy: 90, asleep: false, grow: 0, stage: 0, train: 60, lv: 1, xp: 0 };
 }
 
+export const GIFT = 417; // the creator's favourite
+/** The creator's egg: one for each player, once, when they already raise a Pokémon. Like the won ones, it does not use up an adoption. Returns true if given. */
+export function gift(save, data, now, rnd = Math.random) {
+  if (save.gift || !save.pets.some(p => p.born)) return false;
+  save.gift = 1; if (save.pets.some(p => p.special)) return false;
+  const m = data.mons[GIFT], e = newEgg(data, m.t[0], now, rnd); e.mon = GIFT; e.shiny = e.shiny && !!m.sh; e.won = e.special = true; save.pets.push(e); return true;
+}
+
 /** Saves from before the Training Update: older stages start at a higher level. */
 export function upgrade(p) { p.train ??= 60; p.lv ??= 1 + 9 * (p.stage || 0); p.xp ??= 0; return p; }
 

@@ -11,10 +11,11 @@ const $ = id => document.getElementById(id);
 const native = window.Android; // present only inside the Android app
 const KEY = 'pokehuevo';
 const data = await (await fetch('data.json')).json();
-const blank = () => ({ v: 1, uid: '', device: '', pets: [], active: '', updated: 0, coins: 0, candy: 0, gear: {}, news: '1.9' });
+const NEWS = '1.10'; // the version whose news page was last read
+const blank = () => ({ v: 1, uid: '', device: '', pets: [], active: '', updated: 0, coins: 0, candy: 0, gear: {}, news: NEWS });
 let save = blank(), user = null, guest = false;
 /** Fills in what older saves do not have. Without `news` it was made before the Training Update. */
-const modern = s => { const o = { ...blank(), news: s.pets?.length ? '' : '1.9', ...s }; o.pets.forEach(L.upgrade); return o; };
+const modern = s => { const o = { ...blank(), news: s.pets?.length ? '' : NEWS, ...s }; o.pets.forEach(L.upgrade); return o; };
 try { save = modern(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode: play without storage */ }
 const pet = () => save.pets.find(p => p.id === save.active);
 const biome = t => L.BIOMES.find(b => b.type === t);
@@ -51,7 +52,8 @@ function route() {
   if (!save.device) return show('start');
   if (cloud.enabled && !user && !guest && !save.pets.length) return show('login');
   if (!pet()) return show('biomes');
-  if (save.news !== '1.9') return extra(X.news, () => { save.news = '1.9'; persist(); route(); }); // stays until the player closes it, even if the account connects meanwhile
+  if (L.gift(save, data, Date.now())) persist(true);
+  if (save.news !== NEWS) return extra(X.news, () => { save.news = NEWS; persist(); route(); }); // stays until the player closes it, even if the account connects meanwhile
   show('play'); hud();
 }
 /** Opens one of the screens in explore.js. */
@@ -83,7 +85,7 @@ const evo = document.createElement('button'); evo.className = 'go all'; evo.text
 function hud() {
   const p = pet(); if (!p) return; snd.calm(p.asleep);
   const m = data.mons[p.mon], egg = !p.born;
-  $('name').textContent = egg ? 'Huevo de ' + (p.won ? m.n : biome(p.biome).name) : `${m.n} Nv ${p.lv}`; $('star').hidden = egg || !p.shiny;
+  $('name').textContent = egg ? p.special ? 'Huevo del creador' : 'Huevo de ' + (p.won ? m.n : biome(p.biome).name) : `${m.n} Nv ${p.lv}`; $('star').hidden = egg || !p.shiny;
   const last = !egg && !m.e.length, goal = L.GROW[Math.min(p.stage, 1)];
   document.querySelectorAll('.bar').forEach(b => {
     const g = b.dataset.k === 'grow'; b.hidden = egg && !g;
@@ -168,7 +170,7 @@ function frame(now) {
   if (!p.born) {
     c.fillStyle = '#0003'; c.fillRect(w / 2 - 11, floor - 2, 22, 4);
     const wob = now - fx.poke < 350 ? Math.sin((now - fx.poke) / 35) * .16 : Math.sin(now / 700) > .93 && !still.matches ? Math.sin(now / 45) * .08 : 0;
-    drawEgg(c, w / 2, floor, b, wob, p.egg / L.HATCH);
+    drawEgg(c, w / 2, floor, S.eggLook(p, b), wob, p.egg / L.HATCH);
   } else {
     const flyer = !!data.mons[p.mon].fly, free = !fx.drag && !p.asleep && !still.matches; let gliding = false;
     if (flyer && free) gliding = S.glide(fx, now, Math.min(60, now - (fx.last || now)), w, h * .27); fx.last = now;
@@ -254,9 +256,9 @@ function menu() {
   } else note('En iPhone, abre esta web en Safari, toca Compartir y luego «Añadir a pantalla de inicio».');
   $('box').replaceChildren(...save.pets.map(q => {
     const e = document.createElement('button'), k = document.createElement('canvas'), s = document.createElement('span'); k.width = k.height = 48;
-    s.textContent = q.born ? data.mons[q.mon].n + (q.shiny ? ' shiny' : '') + ` Nv ${q.lv}` : q.won ? `Huevo de ${data.mons[q.mon].n}` : 'Huevo'; e.append(k, s); if (q.id === save.active) e.style.background = '#ffe28a';
+    s.textContent = q.born ? data.mons[q.mon].n + (q.shiny ? ' shiny' : '') + ` Nv ${q.lv}` : q.special ? 'Huevo del creador' : q.won ? `Huevo de ${data.mons[q.mon].n}` : 'Huevo'; e.append(k, s); if (q.id === save.active) e.style.background = '#ffe28a';
     const x = k.getContext('2d'), m = S.look(data.mons[q.mon], q.shiny), im = sheet(m.f), go = () => { S.drawMon(x, m, 'idle', 0, 24, 46); if (q.shiny) icon(x, 'star', 2, 2); };
-    if (!q.born) drawEgg(x, 24, 42, biome(q.biome)); else if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go);
+    if (!q.born) drawEgg(x, 24, 42, S.eggLook(q, biome(q.biome))); else if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go);
     e.onclick = () => { if (q.id !== save.active) { if (p) L.advance(p, Date.now()); q.t = Date.now(); save.active = q.id; fx.x = .5; fx.y = 0; fx.tx = undefined; persist(true); syncOverlay(); } route(); };
     return e;
   }));
@@ -322,7 +324,7 @@ async function onUser(u) {
   else if (remote) { // guest progress joins the account instead of replacing it
     const ids = new Set(remote.pets.map(p => p.id));
     remote = modern(remote); const gear = { ...save.gear }; for (const [k, v] of Object.entries(remote.gear)) gear[k] = Math.max(v, gear[k] || 0);
-    save = { ...remote, best: { ...save.best, ...remote.best }, coins: remote.coins + save.coins, candy: remote.candy + save.candy, gear, device: save.device, pets: [...remote.pets, ...save.pets.filter(p => !ids.has(p.id))] };
+    save = { ...remote, best: { ...save.best, ...remote.best }, coins: remote.coins + save.coins, candy: remote.candy + save.candy, gear, device: save.device, pets: [...remote.pets, ...save.pets.filter(p => !ids.has(p.id) && !(p.special && remote.gift))] };
   }
   const same = save.uid === u.uid; save.uid = u.uid; user = u; sent = remote?.updated || 0;
   if (same) { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* no storage */ } upload(!remote); } else persist(true);

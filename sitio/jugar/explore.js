@@ -38,9 +38,11 @@ export function shop({ data, box, save, pet, persist, leave }, note = '') {
 export const levelled = (g, name, lv) => g.up ? `¡${name} sube al nivel ${lv}!` + (g.learnt.length ? ` Aprende ${g.learnt.map(k => T.MOVES[k].n).join(' y ')}.` : '') : '';
 
 export function news({ box, leave }) {
+  const gift = ['egg', 'Huevo del creador', 'Un regalo: un huevo celeste y amarillo con su Pokémon favorito. Te espera en el menú, en «Tus Pokémon».'];
   const row = (i, t, d) => { const c = el('div', '', 'item'), x = el('div'); x.append(el('b', t), el('small', d)); c.append(pic(i), x); return c; };
-  box.replaceChildren(el('h1', 'Training Update'), row('gym', 'Gimnasio', 'Pesas, cinta y saco. Mira sus ganas de entrenar.'), row('trip', 'Explorar', 'Camina por un bioma al azar, combate y sube de nivel.'), row('egg', 'Huevos de rivales', 'Si ganas, la mitad de las veces te llevas un huevo de su especie. Te espera en el menú.'),
-    row('coin', 'Tienda', 'Gasta las monedas que encuentres en dulces y equipo.'), row('sleep', 'Dormir', 'Descansa en una hora como mucho. En Android, también en una esquina de la pantalla.'), btn('¡Vamos!', () => leave(), 'go'));
+  box.replaceChildren(el('h1', 'Training Update'),  row('gym', 'Gimnasio', 'Pesas, cinta y saco. Mira sus ganas de entrenar.'), row('trip', 'Explorar', 'Camina por un bioma al azar, combate y sube de nivel.'), row('egg', 'Huevos de rivales', 'Si ganas, la mitad de las veces te llevas un huevo de su especie. Te espera en el menú.'),
+    row('coin', 'Tienda', 'Gasta las monedas que encuentres en dulces y equipo.'), row('sleep', 'Dormir', 'Descansa en una hora como mucho. En Android, también en una esquina de la pantalla.'),
+    row('moves', '58 ataques', 'Aprende más al subir de nivel y elige cuáles lleva.'), row(...gift), btn('¡Vamos!', () => leave(), 'go'));
 }
 
 const FIGHTS = 3;

@@ -17,14 +17,16 @@ export function drawMon(c, m, anim, tick, x, y, flip) {
   c.drawImage(im, k * a[1], a[0], a[1], a[2], -Math.round(a[1] / 2), -a[2], a[1], a[2]);
   c.restore(); return a;
 }
+/** Colours of an egg: its biome's, or the creator's own for the gift. */
+export const eggLook = (p, b) => p.special ? { far: '#ffcf33', shell: '#eef7ff', shade: '#8ecbf0' } : b;
 export function drawEgg(c, x, y, b, tilt = 0, crack = 0) {
   c.save(); c.translate(Math.round(x + tilt * 18), y); // shift, not rotate: keeps pixels whole
   for (let j = 0; j < 30; j++) {
     const v = (j - 17) / (j < 17 ? 17 : 13), w = Math.round(12 * Math.sqrt(Math.max(0, 1 - v * v)));
     if (!w) continue;
     c.fillStyle = '#2b2440'; c.fillRect(-w - 1, j - 30, w * 2 + 2, 1);
-    c.fillStyle = '#fff8e6'; c.fillRect(-w, j - 30, w * 2, 1);
-    c.fillStyle = '#e2d5bd'; c.fillRect(Math.round(w * .45), j - 30, w - Math.round(w * .45), 1);
+    c.fillStyle = b.shell || '#fff8e6'; c.fillRect(-w, j - 30, w * 2, 1);
+    c.fillStyle = b.shade || '#e2d5bd'; c.fillRect(Math.round(w * .45), j - 30, w - Math.round(w * .45), 1);
   }
   c.fillStyle = b.far; for (const [i, j, s] of [[-7, -21, 5], [2, -26, 4], [3, -13, 6], [-6, -8, 4], [-1, -18, 2]]) { c.fillRect(i, j + 1, s, s - 2); c.fillRect(i + 1, j, s - 2, s); }
   c.fillStyle = '#2b2440'; for (let i = 0; i < crack * 22; i++) c.fillRect(i - 11, -17 + [0, 1, 2, 1, 0, -1][i % 6], 1, 2);
