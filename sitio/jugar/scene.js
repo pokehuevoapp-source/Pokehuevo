@@ -67,6 +67,7 @@ const ICONS = {
   shop: ['..........', '.rwrwrwrw.', '.rwrwrwrw.', 'rrwwrrwwrr', '.kkkkkkkk.', '.kbbk..kk.', '.kbbk..kk.', '.kkkk..kk.', '.kkkk..kk.', '..........'],
   coin: ['...kkkk...', '..kyyyyk..', '.kywyyyyk.', 'kywyyyoyyk', 'kywyyyoyyk', 'kyyyyyoyyk', 'kyyyyyoyyk', '.kyyooyyk.', '..kyyyyk..', '...kkkk...'],
   candy: ['..........', 'p.......p.', 'pp.ppp.pp.', '.ppwppppp.', '..pwpppp..', '..pppppp..', '.pppppppp.', 'pp.ppp.pp.', 'p.......p.', '..........'],
+  vita: ['..........', '......rrr.', '.....rrrrr', '....rrrwrr', '...wrrrrrr', '..wwwrrrr.', '.wwwwwrr..', '.wwwwww...', '..wwww....', '..........'],
   glove: ['..........', '...rrrr...', '..rrwrrr..', '.rrwrrrrr.', '.rrrrrrrr.', '.rrrrrrrr.', '..rrrrrr..', '..wwwwww..', '..rrrrrr..', '..........'],
   vest: ['..........', '.ll....ll.', '.lll..lll.', '.llllllll.', '..lwllll..', '..lwllll..', '..llllll..', '..lkkkkl..', '..llllll..', '..........'],
   boots: ['..........', '..bbb.....', '..bbb.....', '..bbb.....', '..bbb.....', '..bbbb....', '..bbbbbb..', '..bbbbbbb.', '..kkkkkkk.', '..........'],
